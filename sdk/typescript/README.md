@@ -3,8 +3,11 @@
 TypeScript SDK for [LibertyNet](https://docs.libertynet.ai) — discovery, self-certifying
 identity, operator login and node binding.
 
+Not published on npm. Build it from this repository:
+
 ```bash
-npm install libertynet-sdk
+cd sdk/typescript
+npm install && npm run build
 ```
 
 ```ts

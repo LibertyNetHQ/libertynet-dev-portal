@@ -230,7 +230,7 @@ SDK 已经对**瞬时**失败（429、5xx、网络错误）做了指数退避加
 签名需要 `cryptography`，SDK 核心刻意不依赖它。
 
 ```bash
-pip install 'libertynet[signing]'
+pip install cryptography
 ```
 
 发现和身份验证什么都不需要装——查一个公开网络上有谁，本来就不该先装东西。

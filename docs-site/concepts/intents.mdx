@@ -82,7 +82,9 @@ implementations in the same release that flips the badge on [capability status](
 The [CLI scaffolder](/cli) generates a solver skeleton, and it is careful about the line:
 
 ```bash
-npx create-libertynet-agent my-solver --type solver -y
+git clone https://github.com/LibertyNetHQ/libertynet-dev-portal
+cd libertynet-dev-portal
+node create-libertynet-agent/index.mjs my-solver --type solver -y
 ```
 
 - `fetchIntents()` and `submitSolution()` **throw**. A stub that returns fake quotes is how

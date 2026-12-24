@@ -3,9 +3,12 @@
 Python SDK for [LibertyNet](https://docs.libertynet.ai) — discovery, self-certifying
 identity, operator login and node binding.
 
+Not published on PyPI. Install it from this repository:
+
 ```bash
-pip install libertynet
-pip install 'libertynet[signing]'   # adds Ed25519 signing
+cd sdk/python
+pip install -e .
+pip install -e '.[signing]'   # adds Ed25519 signing
 ```
 
 ```python

@@ -20,7 +20,7 @@ export const CLIENT_MJS = String.raw`/**
  *
  * This is a subset of libertynet-sdk with identical semantics. To switch:
  *
- *     npm install libertynet-sdk
+ *     // not on npm: build sdk/typescript from the libertynet-dev-portal repository
  *     // then replace:  import { LibertyNet } from "./libertynet.mjs";
  *     // with:          import { LibertyNet } from "libertynet-sdk";
  *

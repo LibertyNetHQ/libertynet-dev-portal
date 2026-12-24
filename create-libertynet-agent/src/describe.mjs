@@ -1,7 +1,7 @@
 /**
  * Plain English → a scaffold plan.
  *
- *     npx create-libertynet-agent --describe "watch asian inference nodes and
+ *     node create-libertynet-agent/index.mjs --describe "watch asian inference nodes and
  *                                             tell me when one drops off"
  *
  * There is no model behind this, and that is deliberate. The scaffolder has zero

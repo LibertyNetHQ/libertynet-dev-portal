@@ -342,7 +342,7 @@ def issue_device_credential(
         raise LibertyNetError(
             "MISSING_DEPENDENCY",
             "Issuing a credential needs the `cryptography` package: "
-            "pip install 'libertynet[signing]'.",
+            "pip install cryptography.",
         ) from e
 
     import hashlib
@@ -427,7 +427,7 @@ def _sign_b58(secret_key: bytes, message: bytes) -> str:
     except ImportError as e:
         raise LibertyNetError(
             "MISSING_DEPENDENCY",
-            "Signing needs the `cryptography` package: pip install 'libertynet[signing]'. "
+            "Signing needs the `cryptography` package: pip install cryptography. "
             "Discovery and identity verification do not require it.",
         ) from e
 

@@ -568,14 +568,12 @@ ${typeNote}
 | \`libertynet.config.json\` | What this project was generated as. |
 | \`.env.example\` | Copy to \`.env\`. Never put a private key in it. |
 
-## Using the published SDK instead
+## Using the full SDK instead
 
 \`src/libertynet.mjs\` is a strict subset of \`libertynet-sdk\` with identical
-method names and semantics. To switch:
-
-\`\`\`bash
-npm install libertynet-sdk
-\`\`\`
+method names and semantics. It is not on
+npm; build it from \`sdk/typescript\` in the libertynet-dev-portal repository and
+reference it with a \`file:\` dependency.
 
 Then change \`from "./libertynet.mjs"\` to \`from "libertynet-sdk"\` and delete
 the local file. Nothing else changes.

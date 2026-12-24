@@ -314,7 +314,7 @@ describe("help", () => {
   });
 
   test("shows a copy-pasteable example", () => {
-    assert.match(helpText(), /npx create-libertynet-agent \S+/);
+    assert.match(helpText(), /node create-libertynet-agent\/index\.mjs \S+/);
   });
 });
 
