@@ -160,7 +160,7 @@ export function helpText() {
   create-libertynet-agent — scaffold a runnable LibertyNet agent.
 
   USAGE
-    npx create-libertynet-agent <name> [options]
+    node create-libertynet-agent/index.mjs <name> [options]
 
   OPTIONS
     --describe "..."   Say what you want in plain English; the rest is inferred
@@ -179,10 +179,10 @@ ${types}
 ${caps}
 
   EXAMPLES
-    npx create-libertynet-agent my-agent
-    npx create-libertynet-agent watcher --type monitor -y
-    npx create-libertynet-agent infer-svc --type service --caps inference -y
-    npx create-libertynet-agent --describe "watch inference nodes and tell me
+    node create-libertynet-agent/index.mjs my-agent
+    node create-libertynet-agent/index.mjs watcher --type monitor -y
+    node create-libertynet-agent/index.mjs infer-svc --type service --caps inference -y
+    node create-libertynet-agent/index.mjs --describe "watch inference nodes and tell me
       when one drops off" -y
 
   The generated project has zero dependencies and runs against the live network

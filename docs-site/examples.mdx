@@ -108,10 +108,12 @@ order the three gates must run in.
 The [CLI scaffolder](/cli) produces four more, complete with tests:
 
 ```bash
-npx create-libertynet-agent watcher --type monitor -y
-npx create-libertynet-agent infer-svc --type service --caps inference -y
-npx create-libertynet-agent my-solver --type solver -y
-npx create-libertynet-agent my-thing --type custom -y
+git clone https://github.com/LibertyNetHQ/libertynet-dev-portal
+cd libertynet-dev-portal
+node create-libertynet-agent/index.mjs watcher --type monitor -y
+node create-libertynet-agent/index.mjs infer-svc --type service --caps inference -y
+node create-libertynet-agent/index.mjs my-solver --type solver -y
+node create-libertynet-agent/index.mjs my-thing --type custom -y
 ```
 
 ## What every example here obeys

@@ -14,7 +14,9 @@ Everything here runs against the live network today. <Status level="implemented"
 ## Scaffold it
 
 ```bash
-npx create-libertynet-agent watcher --type monitor -y
+git clone https://github.com/LibertyNetHQ/libertynet-dev-portal
+cd libertynet-dev-portal
+node create-libertynet-agent/index.mjs watcher --type monitor -y
 cd watcher
 npm start
 ```

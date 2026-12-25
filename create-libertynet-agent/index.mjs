@@ -2,7 +2,7 @@
 /**
  * create-libertynet-agent
  *
- *     npx create-libertynet-agent my-agent
+ *     node create-libertynet-agent/index.mjs my-agent
  *
  * Produces a project that runs immediately: zero dependencies, no install step,
  * talking to the live network. The target is ten seconds from command to output,
@@ -56,7 +56,7 @@ async function main() {
     const name = opts.name ?? read?.name ?? (rl ? await askName(rl) : null);
     if (!name) {
       throw new UsageError(
-        "Project name is required.\n  npx create-libertynet-agent my-agent",
+        "Project name is required.\n  node create-libertynet-agent/index.mjs my-agent",
       );
     }
 

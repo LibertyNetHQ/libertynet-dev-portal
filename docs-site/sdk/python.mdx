@@ -8,19 +8,14 @@ import { Status } from '/snippets/status.mdx';
 ## Install
 
 <Warning>
-Not published to PyPI yet. Until it is, use it from the repository:
+Not published on PyPI. Do not `pip install` a package named `libertynet`: it would not be
+ours. Use it from the repository:
 
 ```bash
 cd sdk/python
 pip install -e '.[dev]'
 ```
 </Warning>
-
-```bash
-# What it will be:
-pip install libertynet
-pip install 'libertynet[signing]'   # adds Ed25519 signing
-```
 
 Python 3.10+. **The core has no third-party dependencies** — only `hashlib` and `urllib`.
 Checking who is on a public network should not require installing anything. Only signing
@@ -134,14 +129,14 @@ secret = bytes.fromhex(keyring.get_password("libertynet", "device-key"))
 Requires `cryptography`:
 
 ```bash
-pip install 'libertynet[signing]'
+pip install cryptography
 ```
 
 Without it you get a clear error rather than an import failure three frames deep:
 
 ```text
 LibertyNetError: [MISSING_DEPENDENCY] Signing needs the `cryptography` package:
-pip install 'libertynet[signing]'. Discovery and identity verification do not require it.
+pip install cryptography. Discovery and identity verification do not require it.
 ```
 
 ```python

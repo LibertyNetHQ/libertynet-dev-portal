@@ -17,7 +17,9 @@ clearly where the line is.
 ## Scaffold it
 
 ```bash
-npx create-libertynet-agent infer-svc --type service --caps inference -y
+git clone https://github.com/LibertyNetHQ/libertynet-dev-portal
+cd libertynet-dev-portal
+node create-libertynet-agent/index.mjs infer-svc --type service --caps inference -y
 cd infer-svc && npm start
 ```
 

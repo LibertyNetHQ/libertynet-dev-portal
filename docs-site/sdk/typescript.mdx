@@ -8,7 +8,8 @@ import { Status } from '/snippets/status.mdx';
 ## Install
 
 <Warning>
-Not published to npm yet. Until it is, use it from the repository:
+Not published on npm. Do not `npm install` a package named `libertynet-sdk`: it would not be
+ours. Use it from the repository:
 
 ```bash
 cd sdk/typescript
@@ -17,11 +18,6 @@ npm install && npm run build
 
 Then reference it from your project with `"libertynet-sdk": "file:../libertynet-dev-portal/sdk/typescript"`.
 </Warning>
-
-```bash
-# What it will be:
-npm install libertynet-sdk
-```
 
 Node 20+. Works in browsers. Three dependencies, all audited: `@noble/ed25519`,
 `@noble/hashes`, `@scure/base`.

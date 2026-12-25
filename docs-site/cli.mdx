@@ -6,31 +6,26 @@ description: "One command produces a runnable LibertyNet agent with discovery, v
 import { Status } from '/snippets/status.mdx';
 
 ```bash
-npx create-libertynet-agent my-agent
+git clone https://github.com/LibertyNetHQ/libertynet-dev-portal
+cd libertynet-dev-portal
+node create-libertynet-agent/index.mjs my-agent
 ```
 
 Ten seconds later you have a project that runs against the live network. **No `npm
 install`** — the generated project has zero dependencies, so `npm start` works the moment
 the files land.
 
-<Note>
-`create-libertynet-agent` is not on npm yet. Until it is published, clone
-[the repository](https://github.com/LibertyNetHQ/libertynet-dev-portal) and run:
-
-```bash
-node create-libertynet-agent/index.mjs my-agent
-```
-
-Identical behaviour. The `npx` form above is what it will be — this note disappears when
-that becomes true, not before.
-</Note>
+<Warning>
+`create-libertynet-agent` is not published on npm. Run it from the repository as shown.
+Do not install or `npx` a package of that name: it would not be ours.
+</Warning>
 
 ## Describe it instead
 
 If you would rather say what you want than pick from a menu:
 
 ```bash
-npx create-libertynet-agent --describe "watch inference nodes and tell me when one drops off"
+node create-libertynet-agent/index.mjs --describe "watch inference nodes and tell me when one drops off"
 ```
 
 ```text
@@ -53,7 +48,7 @@ Picking between four agent types does not need a language model. What it needs i
 right about what exists — and that part is not guesswork:
 
 ```bash
-npx create-libertynet-agent --describe "an agent that pays other nodes from my wallet"
+node create-libertynet-agent/index.mjs --describe "an agent that pays other nodes from my wallet"
 ```
 
 ```text
@@ -71,7 +66,7 @@ Between those two extremes sits the case that comes up most: something real that
 finished yet.
 
 ```bash
-npx create-libertynet-agent --describe "show me my credits balance"
+node create-libertynet-agent/index.mjs --describe "show me my credits balance"
 ```
 
 ```text
@@ -110,7 +105,7 @@ What are you building?
 ```
 
 ```text Non-interactive
-$ npx create-libertynet-agent watcher --type monitor -y
+$ node create-libertynet-agent/index.mjs watcher --type monitor -y
 
 ◐ LibertyNet  create-libertynet-agent
 
@@ -147,7 +142,7 @@ assistant that cannot answer a question.
     departures and — loudly — any record whose DID does not derive from its key.
 
     ```bash
-    npx create-libertynet-agent watcher --type monitor -y
+    node create-libertynet-agent/index.mjs watcher --type monitor -y
     cd watcher && npm start
     ```
 
@@ -169,7 +164,7 @@ assistant that cannot answer a question.
     Serves a capability over HTTP and identifies callers before doing work for them.
 
     ```bash
-    npx create-libertynet-agent infer-svc --type service --caps inference -y
+    node create-libertynet-agent/index.mjs infer-svc --type service --caps inference -y
     cd infer-svc && npm start
     ```
 
@@ -224,7 +219,7 @@ assistant that cannot answer a question.
     **Runs today.** The client, verified discovery, and a test. Nothing else in your way.
 
     ```bash
-    npx create-libertynet-agent my-thing --type custom -y
+    node create-libertynet-agent/index.mjs my-thing --type custom -y
     cd my-thing && npm start
     ```
 
