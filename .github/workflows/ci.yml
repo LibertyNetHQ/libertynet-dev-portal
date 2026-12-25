@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# 同一 PR 的新提交取消旧的运行；main 上的不取消。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   suite:
     name: Tests and honesty checks
