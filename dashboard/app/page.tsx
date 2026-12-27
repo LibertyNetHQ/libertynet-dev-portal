@@ -22,12 +22,6 @@ export default function Overview() {
   return (
     <>
       <h2>Overview</h2>
-      <p className="lead">
-        The live network and your operator account. Every identity below was verified in
-        your own browser — nothing on this page was taken on trust from the server that
-        served it.
-      </p>
-
       {error && (
         <div className="notice fault">
           <strong>Could not reach the registry.</strong> {error}
@@ -125,7 +119,7 @@ export default function Overview() {
             <tr>
               <td>Oracle contracts</td>
               <td>
-                <span className="pill partial">Testing</span>
+                <span className="pill partial">Preview</span>
               </td>
             </tr>
             <tr>

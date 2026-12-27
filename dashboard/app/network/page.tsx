@@ -23,12 +23,6 @@ export default function Network() {
   return (
     <>
       <h2>Network</h2>
-      <p className="lead">
-        Every node the registry knows about. Each identity was verified in your browser
-        before it was drawn — a record that failed would appear below in red, not silently
-        disappear.
-      </p>
-
       {error && (
         <div className="notice fault">
           <strong>Could not reach the registry.</strong> {error}
@@ -105,13 +99,6 @@ export default function Network() {
             </tbody>
           </table>
         </div>
-      </div>
-
-      <div className="notice">
-        <strong>&quot;Stale&quot; is not the same as the record&apos;s own status field.</strong>{" "}
-        Most rows above say <code>status: &quot;active&quot;</code> in the raw data, including
-        ones last seen weeks ago — nothing ever clears it. The state shown here is computed
-        from <code>last_seen</code>, which is the only field that decays.
       </div>
     </>
   );

@@ -1,10 +1,10 @@
 {
   "locale": "zh-CN",
   "testnet": {
-    "label": "测试网",
-    "headline": "LibertyNet 目前作为测试网运行。",
-    "noValue": "这里显示的代币、余额和收益全部是测试单位。它们没有任何货币价值，不能兑换、出售或换成钱，也不代表对任何有价物的索取权。",
-    "mayReset": "这条链随时可能被重置。链上任何数据都不保证保留——余额、历史和记录可能在不另行通知的情况下被清空。"
+    "label": "体验版",
+    "headline": "LibertyNet 目前是体验版。",
+    "noValue": "这里显示的代币、余额和收益都是体验币，不是真钱，不能出售或换成钱。",
+    "mayReset": "这条链随时可能被重置，余额、历史和记录可能被清空，不另行通知。"
   },
   "nodeScope": {
     "label": "这个节点做什么",
@@ -65,7 +65,7 @@
     "statusLink": "翻译进度"
   },
   "safety": {
-    "creditsTestUnit": "Credits 是测试单位。不是现金，不可兑换，不代表对未来价值的任何主张。",
+    "creditsTestUnit": "Credits 是体验单位。不是现金，不可兑换，不代表对未来价值的任何主张。",
     "notYetCounting": "还没有东西在计数：这个端点返回 0 并带 \"source\": \"not_yet_wired\"。意思是没有在度量——不是你没赚到。",
     "activeNotOnline": "status: \"active\" 不等于在线。停止上报的节点这个字段永远还是 active。只有 last_seen 会过期。",
     "signatureNotIdentity": "签名有效不等于身份有效。先验 id-binding，再验签名。",

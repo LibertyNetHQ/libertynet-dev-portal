@@ -22,7 +22,7 @@ export default function MyNodes() {
     return (
       <>
         <h2>My nodes</h2>
-        <p className="lead">Sign in to see the nodes bound to your operator identity.</p>
+        <p className="lead">Sign in to see your nodes.</p>
         <Link className="btn primary" href="/login">
           Sign in
         </Link>
@@ -33,11 +33,6 @@ export default function MyNodes() {
   return (
     <>
       <h2>My nodes</h2>
-      <p className="lead">
-        Nodes bound to <span className="mono">{session.operatorDid}</span>, with the limits
-        agreed when each binding was activated.
-      </p>
-
       {error && (
         <div className="notice fault">
           <strong>Could not read your nodes.</strong> {error}
@@ -100,17 +95,6 @@ export default function MyNodes() {
           </div>
         </div>
       )}
-
-      <div className="notice">
-        <strong>The registry resolves two DID spellings for you here.</strong> A binding is
-        stored under the node&apos;s short <code>did:svrp:n:&lt;8hex&gt;</code> form, while a
-        running daemon announces itself as <code>did:svrp:&lt;64hex&gt;</code>. Same key, two
-        encodings — comparing the strings would split one node into two.{" "}
-        <a href="https://docs.libertynet.ai/concepts/identity#two-encodings-one-identity">
-          Why
-        </a>
-        .
-      </div>
     </>
   );
 }

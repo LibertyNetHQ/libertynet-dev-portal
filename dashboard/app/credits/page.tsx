@@ -32,7 +32,7 @@ export default function Credits() {
     return (
       <>
         <h2>Credits</h2>
-        <p className="lead">Sign in to read the credits endpoint for your operator identity.</p>
+        <p className="lead">Sign in to see your credits.</p>
         <Link className="btn primary" href="/login">
           Sign in
         </Link>
@@ -46,20 +46,13 @@ export default function Credits() {
     <>
       <h2>Credits</h2>
       <p className="lead">
-        Credits are a <strong>test unit</strong> — not cash, not redeemable, and not a claim
-        on future value.
+        Credits are preview units, not real money.
       </p>
 
       {balance && !wired && (
         <div className="notice">
-          <strong>Nothing is counting yet.</strong> This endpoint is live and returns{" "}
-          <code>200</code>, but no credits ledger is connected to it —{" "}
-          <code className="mono">source: &quot;not_yet_wired&quot;</code>.
-          <br />
-          <br />
-          The zeros below are placeholders, not measurements. They mean{" "}
-          <em>nothing is being counted</em>, which is a different statement from{" "}
-          <em>you earned nothing</em>.
+          <strong>Nothing is counting yet.</strong> The zeros below are placeholders,
+          not measurements.
         </div>
       )}
 

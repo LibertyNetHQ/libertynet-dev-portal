@@ -64,19 +64,6 @@ export default function Login() {
   return (
     <>
       <h2>Sign in</h2>
-      <p className="lead">
-        There is no password here. You prove who you are by signing a single-use challenge
-        with your device key — so there is nothing to phish, nothing to stuff, and nothing
-        worth stealing from the registry&apos;s database.
-      </p>
-
-      <div className="notice">
-        <strong>Your key never leaves this browser.</strong> It is used once to sign one
-        challenge and zeroed immediately. It is not transmitted, not stored, and not written
-        to any log. The resulting session lives in memory only and expires within the hour —
-        which means a page refresh signs you out, on purpose.
-      </div>
-
       <form className="card" onSubmit={submit}>
         <label htmlFor="cred">Device credential (JSON)</label>
         <textarea
@@ -110,35 +97,16 @@ export default function Login() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 18, flexWrap: "wrap" }}>
           <button className="btn primary" type="submit" disabled={busy}>
-            {busy ? "Signing…" : "Sign challenge"}
+            {busy ? "Signing in…" : "Sign in"}
           </button>
           <span className="small muted">{attemptsRemaining()} attempts remaining</span>
         </div>
       </form>
 
-      <div className="card">
-        <h3>What happens when you press that</h3>
-        <ol className="small muted" style={{ marginTop: 0, paddingLeft: 20 }}>
-          <li>
-            Your credential is checked locally: does its <code>operator_root_public_key</code>{" "}
-            actually derive its <code>operator_did</code>? If not, nothing is signed.
-          </li>
-          <li>A single-use challenge is fetched from the registry. It lives 300 seconds.</li>
-          <li>Your device key signs the canonical challenge bytes, in this tab.</li>
-          <li>The signature is exchanged for a one-hour session token.</li>
-          <li>Your key is zeroed.</li>
-        </ol>
-        <p className="small muted" style={{ marginBottom: 0 }}>
-          <a href="https://docs.libertynet.ai/guides/operator-login">The full flow →</a>
-        </p>
-      </div>
-
-      <div className="notice">
-        <strong>Where the key should come from.</strong> Your OS keychain or a secret
-        manager. Never a file in a repository, never a <code>.env</code>, never your shell
-        history. If you do not have a device credential yet, the Operator Console creates
-        one — your root key signs it once, offline, and then goes back in the safe.
-      </div>
+      <p className="small muted">
+        Your key stays in this browser and is erased after signing in.{" "}
+        <a href="https://docs.libertynet.ai/guides/operator-login">How to get a key</a>
+      </p>
     </>
   );
 }
