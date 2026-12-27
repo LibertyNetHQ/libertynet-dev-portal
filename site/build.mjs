@@ -341,11 +341,10 @@ ${alternates}
 <link rel="stylesheet" href="${assets.css}">
 <script>
 /* Applied before first paint: no theme flash, no direction flash.
-   Dark is the default rather than "system": the pure-black ground is the brand,
-   not a preference. Light is one click away and the choice is remembered. */
+   Follows the system until the reader chooses; the choice is remembered. */
 (function(){try{
   var m=document.cookie.match(/(?:^|; )LN_THEME=([^;]*)/);
-  var pref=m?decodeURIComponent(m[1]):"dark";
+  var pref=m?decodeURIComponent(m[1]):"system";
   var t=(pref==="light"||pref==="dark")?pref:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
   document.documentElement.setAttribute("data-theme",t);
 }catch(e){}})();

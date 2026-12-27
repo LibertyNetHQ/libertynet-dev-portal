@@ -1,10 +1,10 @@
 {
   "locale": "es",
   "testnet": {
-    "label": "RED DE PRUEBAS",
-    "headline": "LibertyNet funciona como una red de pruebas.",
-    "noValue": "Todos los tokens, saldos y recompensas que se muestran aquí son unidades de prueba. No tienen valor monetario, no se pueden canjear, vender ni cambiar por dinero, y no representan un derecho sobre nada de valor.",
-    "mayReset": "La cadena puede reiniciarse en cualquier momento. No se garantiza que se conserve nada de lo que hay en ella: saldos, historial y registros pueden borrarse sin previo aviso."
+    "label": "VERSIÓN PRELIMINAR",
+    "headline": "LibertyNet está en versión preliminar.",
+    "noValue": "Las monedas, los saldos y las recompensas que se muestran aquí son unidades de demostración. No son dinero real y no se pueden vender ni cambiar por dinero.",
+    "mayReset": "La cadena puede reiniciarse en cualquier momento. Los saldos, el historial y los registros pueden borrarse sin previo aviso."
   },
   "nodeScope": {
     "label": "QUÉ HACE ESTE NODO",
@@ -65,7 +65,7 @@
     "statusLink": "Estado de la traducción"
   },
   "safety": {
-    "creditsTestUnit": "Los Credits son una unidad de prueba. No son dinero, no son canjeables y no representan ningún derecho sobre valor futuro.",
+    "creditsTestUnit": "Los Credits son una unidad de demostración. No son dinero, no son canjeables y no representan ningún derecho sobre valor futuro.",
     "notYetCounting": "Todavía no se está contando nada: este endpoint devuelve 0 con \"source\": \"not_yet_wired\". Significa que no se está midiendo, no que no hayas ganado nada.",
     "activeNotOnline": "status: \"active\" no significa en línea. Un nodo que dejó de reportar conserva ese valor para siempre. Solo last_seen caduca.",
     "signatureNotIdentity": "Una firma válida no es una identidad válida. Verifica primero el id-binding y después la firma.",

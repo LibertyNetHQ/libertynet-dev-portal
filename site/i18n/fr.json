@@ -1,10 +1,10 @@
 {
   "locale": "fr",
   "testnet": {
-    "label": "RÉSEAU DE TEST",
-    "headline": "LibertyNet fonctionne comme un réseau de test.",
-    "noValue": "Tous les jetons, soldes et récompenses affichés ici sont des unités de test. Ils n'ont aucune valeur monétaire, ne peuvent être ni échangés, ni vendus, ni convertis en argent, et ne constituent aucun droit sur quoi que ce soit de valeur.",
-    "mayReset": "La chaîne peut être réinitialisée à tout moment. Rien de ce qui s'y trouve n'est garanti d'être conservé : soldes, historique et enregistrements peuvent être effacés sans préavis."
+    "label": "APERÇU",
+    "headline": "LibertyNet est en version d'aperçu.",
+    "noValue": "Les jetons, soldes et récompenses affichés ici sont des unités d'aperçu. Ce n'est pas de l'argent réel et ils ne peuvent être ni vendus ni convertis en argent.",
+    "mayReset": "La chaîne peut être réinitialisée à tout moment. Soldes, historique et enregistrements peuvent être effacés sans préavis."
   },
   "nodeScope": {
     "label": "CE QUE FAIT CE NŒUD",
@@ -65,7 +65,7 @@
     "statusLink": "État des traductions"
   },
   "safety": {
-    "creditsTestUnit": "Les Credits sont une unité de test. Ce n'est pas de l'argent, ce n'est pas échangeable et cela ne constitue aucun droit sur une valeur future.",
+    "creditsTestUnit": "Les Credits sont une unité d'aperçu. Ce n'est pas de l'argent, ce n'est pas échangeable et cela ne constitue aucun droit sur une valeur future.",
     "notYetCounting": "Rien n'est encore compté : cet endpoint renvoie 0 avec \"source\": \"not_yet_wired\". Cela signifie que rien n'est mesuré — pas que vous n'avez rien gagné.",
     "activeNotOnline": "status: \"active\" ne veut pas dire en ligne. Un nœud qui a cessé de signaler conserve cette valeur indéfiniment. Seul last_seen vieillit.",
     "signatureNotIdentity": "Une signature valide n'est pas une identité valide. Vérifiez d'abord l'id-binding, puis la signature.",

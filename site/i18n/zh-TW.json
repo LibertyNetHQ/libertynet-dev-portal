@@ -1,10 +1,10 @@
 {
   "locale": "zh-TW",
   "testnet": {
-    "label": "測試網",
-    "headline": "LibertyNet 目前作為測試網運行。",
-    "noValue": "這裡顯示的代幣、餘額與收益全部是測試單位。它們沒有任何貨幣價值，不能兌換、出售或換成錢，也不代表對任何有價物的請求權。",
-    "mayReset": "這條鏈隨時可能被重置。鏈上任何資料都不保證保留——餘額、歷史與紀錄可能在不另行通知的情況下被清空。"
+    "label": "體驗版",
+    "headline": "LibertyNet 目前是體驗版。",
+    "noValue": "這裡顯示的代幣、餘額與收益都是體驗幣，不是真錢，不能出售或換成錢。",
+    "mayReset": "這條鏈隨時可能被重置，餘額、歷史與紀錄可能被清空，不另行通知。"
   },
   "nodeScope": {
     "label": "這個節點做什麼",
@@ -65,7 +65,7 @@
     "statusLink": "翻譯進度"
   },
   "safety": {
-    "creditsTestUnit": "Credits 是測試單位。不是現金，不可兌換，不代表對未來價值的任何主張。",
+    "creditsTestUnit": "Credits 是體驗單位。不是現金，不可兌換，不代表對未來價值的任何主張。",
     "notYetCounting": "還沒有東西在計數：這個端點回傳 0 並帶 \"source\": \"not_yet_wired\"。意思是沒有在度量——不是你沒賺到。",
     "activeNotOnline": "status: \"active\" 不等於在線。停止回報的節點這個欄位永遠還是 active。只有 last_seen 會過期。",
     "signatureNotIdentity": "簽章有效不等於身分有效。先驗 id-binding，再驗簽章。",

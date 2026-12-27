@@ -1,10 +1,10 @@
 {
   "locale": "de",
   "testnet": {
-    "label": "TESTNETZ",
-    "headline": "LibertyNet läuft als Testnetz.",
-    "noValue": "Alle hier angezeigten Token, Guthaben und Belohnungen sind Testeinheiten. Sie haben keinen Geldwert, können nicht eingelöst, verkauft oder in Geld getauscht werden und stellen keinen Anspruch auf irgendeinen Wert dar.",
-    "mayReset": "Die Chain kann jederzeit zurückgesetzt werden. Für nichts darauf ist der Erhalt garantiert — Guthaben, Verlauf und Aufzeichnungen können ohne Vorankündigung gelöscht werden."
+    "label": "VORSCHAU",
+    "headline": "LibertyNet ist eine Vorschauversion.",
+    "noValue": "Alle hier angezeigten Coins, Guthaben und Belohnungen sind Vorschaueinheiten. Sie sind kein echtes Geld und können nicht verkauft oder in Geld getauscht werden.",
+    "mayReset": "Die Chain kann jederzeit zurückgesetzt werden. Guthaben, Verlauf und Aufzeichnungen können ohne Vorankündigung gelöscht werden."
   },
   "nodeScope": {
     "label": "WAS DIESER KNOTEN TUT",
@@ -65,7 +65,7 @@
     "statusLink": "Übersetzungsstand"
   },
   "safety": {
-    "creditsTestUnit": "Credits sind eine Testeinheit. Kein Geld, nicht einlösbar und kein Anspruch auf künftigen Wert.",
+    "creditsTestUnit": "Credits sind eine Vorschaueinheit. Kein Geld, nicht einlösbar und kein Anspruch auf künftigen Wert.",
     "notYetCounting": "Es wird noch nichts gezählt: Dieser Endpunkt liefert 0 mit \"source\": \"not_yet_wired\". Das heißt, es wird nicht gemessen — nicht, dass du nichts verdient hast.",
     "activeNotOnline": "status: \"active\" bedeutet nicht online. Ein Knoten, der nicht mehr meldet, behält diesen Wert für immer. Nur last_seen veraltet.",
     "signatureNotIdentity": "Eine gültige Signatur ist keine gültige Identität. Prüfe zuerst das id-binding, dann die Signatur.",
