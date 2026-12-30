@@ -33,6 +33,7 @@ const PYTHON = process.env.LN_PYTHON ?? "python3";
 const TIMEOUT_MS = 90_000;
 
 const results = [];
+const notRun = [];
 
 function run(cmd, { cwd, timeout = TIMEOUT_MS }) {
   return new Promise((resolve) => {
@@ -166,6 +167,18 @@ for (const example of selected) {
     } else {
       const steps = offlineOnly && example.offline ? [example.offline] : example.runs;
       for (const step of steps) {
+        // Said out loud, and never counted as a pass: a missing package is not a
+        // broken example, and an example that did not run proves nothing.
+        const missing = [];
+        for (const dep of step.python_deps ?? []) {
+          const { code } = await run(["python3", "-c", `import ${dep}`], { cwd });
+          if (code !== 0) missing.push(dep);
+        }
+        if (missing.length) {
+          notRun.push(example.dir);
+          console.log(`  ⊘ ${example.dir}: ${step.cmd.slice(1).join(" ")} NOT RUN — pip install ${missing.join(" ")}`);
+          continue;
+        }
         const cmd = example.scratch
           ? [step.cmd[0], path.join(HERE, example.dir, step.cmd[1]), ...step.cmd.slice(2)]
           : step.cmd;
@@ -178,6 +191,7 @@ for (const example of selected) {
   }
 
   const mine = results.filter((r) => r.label.startsWith(`${example.dir}:`));
+  if (mine.length === 0 && notRun.includes(example.dir)) continue;
   const failed = mine.filter((r) => !r.ok).length;
   console.log(
     `  ${failed ? "✗" : "✓"} ${example.dir.padEnd(20)} ${mine.length} check(s)${failed ? `, ${failed} failed` : ""}`,
@@ -191,7 +205,11 @@ const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length} check(s) across ${selected.length} example(s)`);
 
 if (failed.length === 0) {
-  console.log("✓ every example ran and did what it says it does\n");
+  console.log(
+    notRun.length
+      ? `✓ every example that ran did what it says it does — ${notRun.length} step(s) NOT RUN\n`
+      : "✓ every example ran and did what it says it does\n",
+  );
   process.exit(0);
 }
 
