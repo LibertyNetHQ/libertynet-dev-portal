@@ -316,19 +316,6 @@ const FEATURE_CLAIMS = [
     },
   },
   {
-    id: "demo-node",
-    match: /A real node with a signed registration/i,
-    pages: ["showcase"],
-    how: "live registry lookup",
-    async verify() {
-      if (OFFLINE) return [null, "network disabled"];
-      const res = await fetch(`${REGISTRY}/nodes`, { signal: AbortSignal.timeout(20_000) });
-      const { nodes } = await res.json();
-      const demo = nodes.find((n) => n.did === "did:svrp:n:dbe63a0c");
-      return [Boolean(demo), demo ? `registered, signature_present=${demo.signature_present}` : "not in /nodes"];
-    },
-  },
-  {
     id: "compute-app",
     match: /The first real user of the coordination API/i,
     pages: ["index"],
@@ -372,7 +359,7 @@ const FEATURE_CLAIMS = [
   },
   {
     id: "examples",
-    match: /All CI-executed against the live network|verified.*example|^#{2,4}\s+(Verify the whole network|Capability monitor|Identity gate)/im,
+    match: /The offline ones run in CI|verified.*example|^#{2,4}\s+(Verify the whole network|Capability monitor|Identity gate)/im,
     pages: ["showcase", "examples"],
     how: "examples/run-all.mjs --offline",
     async verify() {

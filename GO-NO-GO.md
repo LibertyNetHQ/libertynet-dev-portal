@@ -1,5 +1,9 @@
 # GO / NO-GO — LibertyNet developer portal
 
+> **Note, 2026-12-30.** This is a dated record and its measurements are left as taken. The
+> demo node that row 1 and the clean-machine chain called is no longer running, so
+> `discover → verify → act` cannot be completed today, and the documentation site is offline.
+
 Against **LIBERTYNET-DEV-PORTAL-UPGRADE-AIPM-002 §6**, measured 2026-08-01.
 
 Every row below was run, not recalled. Where something is not done it says so.

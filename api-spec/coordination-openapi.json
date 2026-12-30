@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "LibertyNet Public Coordination API",
-    "version": "3.0.0",
-    "description": "The public boundary of the LibertyNet platform. Third-party applications use only this API; platform internals are not exposed and are not part of any compatibility promise.\n\n## Authentication\n\nAuthentication is **per request**, not per connection. Every call under `/v1` — reads included — carries a signed envelope naming the actor. TLS proves you are talking to the gateway; the envelope proves who is talking to it.\n\nA call with a JSON body of its own (`submit_intent`, `authorize_proposal`, `cancel_session`, `prepare_commitment`) sends the envelope **as** that body. Everything else — every `GET`, and the two byte-upload endpoints — sends it in the `x-ln-signed-request` header, base64url encoded without padding.\n\nThere is deliberately no query-parameter form. A signed envelope is a credential, and query strings end up in access logs, browser history, `Referer` headers and proxy caches.\n\nReads were unauthenticated before contract 3.0.0. That was a disclosure vulnerability, not a convenience: `session_id` is derived from content (see **Derived identifiers**), so it is a value an outsider can compute rather than a secret they must be told, and computing it was enough to read another party's settlement figures and uploaded input.\n\nEvery session-scoped read binds the signed `session_id` to the one in the URL. A captured read envelope is therefore useful only for the single session it was minted for.\n\n## Canonical encoding\n\nEverything that is signed or hashed is encoded as **canonical JSON**. These five rules are the whole specification; an implementation in any language that follows them will interoperate.\n\n1. Convert the value to JSON.\n2. Sort object keys ascending by **Unicode code point** — not by locale, not by insertion order. Sort explicitly rather than relying on your JSON library's map ordering.\n3. No insignificant whitespace: no space after `:` or `,`, no newlines, no indentation.\n4. **Integers only.** A floating-point number is rejected with an error, never rounded and never silently accepted. This is load-bearing: `0.1` has no exact binary representation, so serializing and reparsing it can change the bit pattern, which changes the hash, which invalidates a signature that was perfectly good. Every numeric field in a signed object is an integer with an explicit unit — money in whole micro-units, probabilities in basis points, time in milliseconds.\n5. Strings: escape `\"` and `\\`; use the short forms `\\n` `\\r` `\\t` `\\b` `\\f`; escape any other character below U+0020 as `\\u00XX` (lowercase hex). Emit non-ASCII literally as UTF-8 — do **not** `\\u`-escape it.\n\nWorked example: `{\"b\":1,\"a\":2,\"C\":3,\"\\u00e9\":4}` canonicalizes to `{\"C\":3,\"a\":2,\"b\":1,\"é\":4}`.\n\n## What a signature covers\n\n`SignedRequest.signature` is a hex Ed25519 signature over the canonical encoding of an object containing exactly these eight fields, and no others:\n\n`operation`, `request_id`, `idempotency_key`, `actor_did`, `actor_public_key`, `nonce`, `timestamp_ms`, `payload`.\n\n`signature` itself is excluded (a signature cannot cover itself). Because keys are sorted, the bytes you sign begin `{\"actor_did\":`.\n\n`payload` is signed **verbatim**, as the exact JSON value you supply. Do not re-encode it between signing and sending: a reordered key or a dropped null silently invalidates a valid signature.\n\n`Commitment.signing_bytes` is the canonical encoding of the whole Commitment with `signatures` emptied and `state` normalized to `DRAFT` — the parties commit to terms, not to a position in a lifecycle, so a state transition must not invalidate a signature.\n\n## Derived identifiers\n\nIdentifiers are derived from content, not generated randomly. That is what makes resubmitting an identical Intent a natural no-op instead of a special case.\n\nThe rule is: `\"<prefix>_\" || HEX(SHA256(parts joined by U+001F))[0..32]`.\n\nThe join character is **U+001F**, the ASCII unit separator, chosen because it cannot occur inside any of the parts — so no combination of field values can be made to collide with a different combination by embedding the separator. The digest is lowercase hex and only its first 32 characters are used.\n\n| Identifier | Prefix | Parts, in order |\n|---|---|---|\n| `intent_id` | `intent` | `requester_did`, `goal`, `expected_result`, `intent_version`, `budget_limit`, `deadline_ms` |\n| `session_id` | `sess` | `requester_did`, `intent_id`, `intent_version` |\n\nInteger parts are rendered in base 10 with no padding or separators. All six Intent parts matter: leaving `budget_limit` or `deadline_ms` out is not cosmetic — a client that derived from fewer parts would compute a different id, fail to be recognised as a duplicate on resubmission, and open (and be billed for) a second session.\n\nWorked example. For `requester_did = did:svrp:a:1234abcd`, `goal = deduplicate one csv`, `expected_result = sorted unique rows`, `intent_version = 1`, `budget_limit = 100`, `deadline_ms = 2000000`, the string that is hashed is:\n\n`did:svrp:a:1234abcd\\u001Fdeduplicate one csv\\u001Fsorted unique rows\\u001F1\\u001F100\\u001F2000000`\n\ngiving `intent_id = intent_5d5730ced7f77cbcd150cd0792194505`. Feeding that back in as `[requester_did, intent_id, \"1\"]` gives `session_id = sess_aad01fd6bfdd097ffcfa6ef8446497ec`.\n\nBoth values are in `conformance-vectors.json`, alongside a pair of cases pinning that the separator is not forgeable (`[\"ab\",\"c\"]` and `[\"a\",\"bc\"]` must not collide). Those vectors are produced by a separate implementation written from this specification, not by calling the platform's code — a generator that called into the implementation would only ever prove the implementation agrees with itself. Check your client against them before your first live request.\n\n**These identifiers are public values, not credentials.** Anyone who can guess the inputs can compute them. Nothing in this API treats knowledge of an id as evidence of entitlement to it.\n\n## Object identifiers\n\n`POST /v1/objects` returns `object://input/<digest>` where `<digest>` is the lowercase hex SHA-256 of the bytes you uploaded — the raw bytes, not their canonical JSON. `object_id` in `GET /v1/objects/{object_id}` is that digest. It is content-addressed, so anyone holding the same bytes computes the same id; access is decided by who uploaded it, not by who can name it.\n\nThe order matters: **upload the object first, then build the Intent that references it.** The reference is minted by the platform, not chosen by you. An Intent naming an object that was never uploaded is refused at submit.\n\n## evidence_hash — read this before trying to verify one\n\n`evidence_hash` is a SHA-256 over the evidence document produced by the execution. **It is not independently verifiable through this API today**, for two reasons, both stated here rather than left to be discovered:\n\n1. **The document is not served.** No endpoint returns the bytes the hash is taken over, so there is nothing for a third party to hash. Treat `evidence_hash` as an opaque, stable identifier you can store and compare, not as something you can recompute.\n2. **There are two rules, not one, depending on which execution path ran.** They are published separately below because merging them into a single formula would be a fiction:\n\n   * **Real provider fleet** (the path a deployed coordinator uses): `SHA256(task_result_json)` — the exact JSON bytes the provider node returned, hashed as received, *not* canonicalized.\n   * **In-process runtime** (used in local and test deployments): `SHA256(serde_json_encoding_of_the_evidence_struct)` — an ordinary, non-canonical JSON encoding. It is not canonical because the evidence carries a floating-point field (`avg_rtt_ms`) and canonical JSON rejects every float by design.\n\nWhich path produced a given Receipt is not currently distinguishable from the response. Independent re-derivation of `evidence_hash` is therefore **NOT PROVIDED** in contract 3.0.0.\n\n## Retry\n\nEvery error response carries `retryable` (boolean) and, when applicable, `retry_after_ms`, plus the `Retry-After` and `x-ln-retryable` headers. Whether a code is retryable is a property of the code, published in this contract, not a per-response decision by the gateway.\n\nThe split is by *whose* state must change for a retry to succeed. Retryable means the platform's state or load must change; not-retryable means your request must change, and re-sending it unmodified will fail identically forever.\n\n`stale_request` is **not** retryable: the remedy is to re-sign with a fresh timestamp, which is a different request. Replaying the identical expired envelope is exactly what the freshness window exists to refuse.\n\nRetries must be bounded. Back off exponentially from `retry_after_ms` and stop at a budget; this API does not promise to absorb an unbounded retry loop, and the rate limiter will refuse one.\n\n## Rate limiting\n\nTwo token buckets, and a request must pass both: one per `actor_did`, one per client address. Both are needed because identity here is free to mint — a DID is self-certifying, so a per-identity limit alone bounds nobody willing to generate a keypair per request. Exceeding either returns `rate_limited` (429) with `Retry-After`.\n\nThis is abuse resistance at the application edge. It is **not** DDoS protection and is not a substitute for a network-layer defence in front of the gateway.\n\n## Versioning and compatibility\n\n`info.version` is the **wire contract** version, served at `GET /version` as `contract_version`. It is independent of the gateway build, served alongside it as `gateway_version`; a gateway may be redeployed many times without the contract version changing.\n\nThe URL prefix `/v1` is a **path namespace, not a version number**, and it does not track `contract_version`. It has not changed across 1.0.0 → 2.0.0 → 3.0.0 and will only change if two contract majors ever need to be served side by side. Do not infer compatibility from the path; read `GET /version`.\n\n**Compatibility rules, by object kind:**\n\n* *Signed objects* (`Intent`, `Commitment`, `SignedRequest`) must be byte-stable. Adding a field to one is always a **major** change, because the requester's signature covers its canonical bytes. `default`-ing a missing field does not rescue an old client: the platform would fill the field, recompute the canonical bytes *with* it, and the recomputation would no longer match what was signed.\n* *Response views* (`*View`, `*Response`) may gain fields in a **minor** release. Clients must ignore fields they do not recognize. Removing or retyping a field is major.\n* *Enumerations* (`Operation`, error `code`) may gain members in a **minor** release. Codes are strings, not numbers, precisely so an unknown one from a newer gateway is readable in a log. Treat an unrecognized error code as `internal` and an unrecognized `state` as non-terminal.\n\n**Deprecation policy.** A field or endpoint being withdrawn is first marked `deprecated: true` in this document, with `x-deprecated-since` (the contract version that marked it) and `x-removal-earliest` (the earliest contract version that may remove it). Nothing is removed without having been marked in a released contract first. Announcements accompany the published document; this document is the authoritative record, so a client can detect a deprecation mechanically by diffing it rather than by reading prose.\n\n**3.0.0 is breaking.** Reads and three previously-open writes now require a signed envelope; `prepare_commitment` takes an envelope instead of a bare `{proposal_id}` body. A 2.0.0 client will receive `signature_missing` (401) from every read.\n\n**2.0.0 was breaking**, because `PolicySnapshot` gained six PLANNER-001 fields and the policy rides inside the signed Intent. Note for anyone who read the earlier rationale: a 1.0.0-shaped Intent submitted to a 2.0.0+ platform is rejected as `schema_invalid` naming the missing field, **not** as `signature_invalid` — the fields have no schema default, so deserialization fails before any signature is recomputed. Verified against a running gateway; see `docs/CONTRACT-VERSION-DRIFT.md`.\n\n## Capabilities not provided in 3.0.0\n\nStated explicitly, because a blank space reads as 'not documented yet' rather than 'does not exist':\n\n* **Push event streaming — NOT PROVIDED.** There is no SSE or WebSocket endpoint. `GET /v1/sessions/{session_id}/events` is a *polling* endpoint returning a snapshot; it says so in its own response body (`\"stream\": false`). Poll it, or `GET /v1/sessions/{id}`, at roughly `poll_after_ms`.\n* **Evidence documents — NOT PROVIDED.** See *evidence_hash* above. There is no `GET /v1/evidence/{id}`; evidence is referenced by digest inside `ResultView` and `ReceiptView` only.\n* **Independent verification of `evidence_hash` — NOT PROVIDED.** See above.\n* **Key custody and rotation — NOT PROVIDED.** DIDs are self-certifying and you hold your own key. This API offers no key registration, rotation, recovery or revocation. Losing the key means losing the identity and access to every session opened under it.\n* **Multi-version coexistence — NOT PROVIDED.** One contract major is served at a time.\n"
+    "version": "4.1.0",
+    "description": "The public boundary of the LibertyNet platform. Third-party applications use only this API; platform internals are not exposed and are not part of any compatibility promise.\n\n## Authentication\n\nAuthentication is **per request**, not per connection. Every call under `/v1` — reads included — carries a signed envelope naming the actor. TLS proves you are talking to the gateway; the envelope proves who is talking to it.\n\nA call with a JSON body of its own (`submit_intent`, `authorize_proposal`, `cancel_session`, `prepare_commitment`) sends the envelope **as** that body. Everything else — every `GET`, and the two byte-upload endpoints — sends it in the `x-ln-signed-request` header, base64url encoded without padding.\n\nThere is deliberately no query-parameter form. A signed envelope is a credential, and query strings end up in access logs, browser history, `Referer` headers and proxy caches.\n\nReads were unauthenticated before contract 3.0.0. That was a disclosure vulnerability, not a convenience: `session_id` is derived from content (see **Derived identifiers**), so it is a value an outsider can compute rather than a secret they must be told, and computing it was enough to read another party's settlement figures and uploaded input.\n\nEvery session-scoped read binds the signed `session_id` to the one in the URL. A captured read envelope is therefore useful only for the single session it was minted for.\n\n## Canonical encoding\n\nEverything that is signed or hashed is encoded as **canonical JSON**. These five rules are the whole specification; an implementation in any language that follows them will interoperate.\n\n1. Convert the value to JSON.\n2. Sort object keys ascending by **Unicode code point** — not by locale, not by insertion order. Sort explicitly rather than relying on your JSON library's map ordering.\n3. No insignificant whitespace: no space after `:` or `,`, no newlines, no indentation.\n4. **Integers only.** A floating-point number is rejected with an error, never rounded and never silently accepted. This is load-bearing: `0.1` has no exact binary representation, so serializing and reparsing it can change the bit pattern, which changes the hash, which invalidates a signature that was perfectly good. Every numeric field in a signed object is an integer with an explicit unit — money in whole micro-units, probabilities in basis points, time in milliseconds.\n5. Strings: escape `\"` and `\\`; use the short forms `\\n` `\\r` `\\t` `\\b` `\\f`; escape any other character below U+0020 as `\\u00XX` (lowercase hex). Emit non-ASCII literally as UTF-8 — do **not** `\\u`-escape it.\n\nWorked example: `{\"b\":1,\"a\":2,\"C\":3,\"\\u00e9\":4}` canonicalizes to `{\"C\":3,\"a\":2,\"b\":1,\"é\":4}`.\n\n## What a signature covers\n\n`SignedRequest.signature` is a hex Ed25519 signature over the canonical encoding of an object containing exactly these eight fields, and no others (an SVRP-DID-002 actor signs differently: see **SVRP-DID-002 actors**):\n\n`operation`, `request_id`, `idempotency_key`, `actor_did`, `actor_public_key`, `nonce`, `timestamp_ms`, `payload`.\n\n`signature` itself is excluded (a signature cannot cover itself). Because keys are sorted, the bytes you sign begin `{\"actor_did\":`.\n\n`payload` is signed **verbatim**, as the exact JSON value you supply. Do not re-encode it between signing and sending: a reordered key or a dropped null silently invalidates a valid signature.\n\n`Commitment.signing_bytes` is the canonical encoding of the whole Commitment with `signatures` emptied and `state` normalized to `DRAFT` — the parties commit to terms, not to a position in a lifecycle, so a state transition must not invalidate a signature.\n\n## SVRP-DID-002 actors\n\nAdded in contract 4.1.0. An actor whose DID is `did:svrp:2:…` is authenticated against its key log at the network's registry, not by deriving the DID from a key. For it, and only for it:\n\n* The envelope is signed by `proof`; `signature` is the empty string and `actor_public_key` is empty or the active key. The proof is over the ASCII bytes `libertynet-coordination:v2:request:` followed by the canonical encoding of the eight fields above **plus `delegation` when there is one** — nine fields then, eight otherwise.\n* `authorize_proposal` carries `commitment_proof` in its payload and an empty `commitment_signature`. That proof is over the ASCII bytes `libertynet-coordination:v2:commitment:` followed by `Commitment.signing_bytes`.\n* Every envelope is single-use, reads included. A retry is a newly signed envelope with a new `nonce` and `timestamp_ms` and the same `idempotency_key`.\n* `identity_unavailable` means that its current keys could not be established just now. The request was not judged.\n\nAn SVRP-DID-001 actor sends none of `proof`, `delegation` and `commitment_proof`; its bytes and errors are those of 4.0.0.\n\n## Derived identifiers\n\nIdentifiers are derived from content, not generated randomly. That is what makes resubmitting an identical Intent a natural no-op instead of a special case.\n\nThe rule is: `\"<prefix>_\" || HEX(SHA256(parts joined by U+001F))[0..32]`.\n\nThe join character is **U+001F**, the ASCII unit separator, chosen because it cannot occur inside any of the parts — so no combination of field values can be made to collide with a different combination by embedding the separator. The digest is lowercase hex and only its first 32 characters are used.\n\n| Identifier | Prefix | Parts, in order |\n|---|---|---|\n| `intent_id` | `intent` | `requester_did`, `goal`, `expected_result`, `intent_version`, `budget_limit`, `deadline_ms` |\n| `session_id` | `sess` | `requester_did`, `intent_id`, `intent_version` |\n\nInteger parts are rendered in base 10 with no padding or separators. All six Intent parts matter: leaving `budget_limit` or `deadline_ms` out is not cosmetic — a client that derived from fewer parts would compute a different id, fail to be recognised as a duplicate on resubmission, and open (and be billed for) a second session.\n\nWorked example. For `requester_did = did:svrp:a:1234abcd`, `goal = deduplicate one csv`, `expected_result = sorted unique rows`, `intent_version = 1`, `budget_limit = 100`, `deadline_ms = 2000000`, the string that is hashed is:\n\n`did:svrp:a:1234abcd\\u001Fdeduplicate one csv\\u001Fsorted unique rows\\u001F1\\u001F100\\u001F2000000`\n\ngiving `intent_id = intent_5d5730ced7f77cbcd150cd0792194505`. Feeding that back in as `[requester_did, intent_id, \"1\"]` gives `session_id = sess_aad01fd6bfdd097ffcfa6ef8446497ec`.\n\nBoth values are in `conformance-vectors.json`, alongside a pair of cases pinning that the separator is not forgeable (`[\"ab\",\"c\"]` and `[\"a\",\"bc\"]` must not collide). Those vectors are produced by a separate implementation written from this specification, not by calling the platform's code — a generator that called into the implementation would only ever prove the implementation agrees with itself. Check your client against them before your first live request.\n\n**These identifiers are public values, not credentials.** Anyone who can guess the inputs can compute them. Nothing in this API treats knowledge of an id as evidence of entitlement to it.\n\n## Object identifiers\n\n`POST /v1/objects` returns `object://input/<digest>` where `<digest>` is the lowercase hex SHA-256 of the bytes you uploaded — the raw bytes, not their canonical JSON. `object_id` in `GET /v1/objects/{object_id}` is that digest. It is content-addressed, so anyone holding the same bytes computes the same id; access is decided by who uploaded it, not by who can name it.\n\nThe order matters: **upload the object first, then build the Intent that references it.** The reference is minted by the platform, not chosen by you. An Intent naming an object that was never uploaded is refused at submit.\n\n## evidence_hash — read this before trying to verify one\n\n`evidence_hash` is a SHA-256 over the evidence document produced by the execution. **It is not independently verifiable through this API today**, for two reasons, both stated here rather than left to be discovered:\n\n1. **The document is not served.** No endpoint returns the bytes the hash is taken over, so there is nothing for a third party to hash. Treat `evidence_hash` as an opaque, stable identifier you can store and compare, not as something you can recompute.\n2. **There are two rules, not one, depending on which execution path ran.** They are published separately below because merging them into a single formula would be a fiction:\n\n   * **Real provider fleet** (the path a deployed coordinator uses): `SHA256(task_result_json)` — the exact JSON bytes the provider node returned, hashed as received, *not* canonicalized.\n   * **In-process runtime** (used in local and test deployments): `SHA256(serde_json_encoding_of_the_evidence_struct)` — an ordinary, non-canonical JSON encoding. It is not canonical because the evidence carries a floating-point field (`avg_rtt_ms`) and canonical JSON rejects every float by design.\n\nWhich path produced a given Receipt is not currently distinguishable from the response. Independent re-derivation of `evidence_hash` is therefore **NOT PROVIDED**.\n\n## Retry\n\nEvery error response carries `retryable` (boolean) and, when applicable, `retry_after_ms`, plus the `Retry-After` and `x-ln-retryable` headers. Whether a code is retryable is a property of the code, published in this contract, not a per-response decision by the gateway.\n\nThe split is by *whose* state must change for a retry to succeed. Retryable means the platform's state or load must change; not-retryable means your request must change, and re-sending it unmodified will fail identically forever.\n\n`stale_request` is **not** retryable: the remedy is to re-sign with a fresh timestamp, which is a different request. Replaying the identical expired envelope is exactly what the freshness window exists to refuse.\n\nRetries must be bounded. Back off exponentially from `retry_after_ms` and stop at a budget; this API does not promise to absorb an unbounded retry loop, and the rate limiter will refuse one.\n\n## Rate limiting\n\nTwo token buckets, and a request must pass both: one per `actor_did`, one per client address. Both are needed because identity here is free to mint — a DID is self-certifying, so a per-identity limit alone bounds nobody willing to generate a keypair per request. Exceeding either returns `rate_limited` (429) with `Retry-After`.\n\nThis is abuse resistance at the application edge. It is **not** DDoS protection and is not a substitute for a network-layer defence in front of the gateway.\n\n## Versioning and compatibility\n\n`info.version` is the **wire contract** version, served at `GET /version` as `contract_version`. It is independent of the gateway build, served alongside it as `gateway_version`; a gateway may be redeployed many times without the contract version changing.\n\nThe URL prefix `/v1` is a **path namespace, not a version number**, and it does not track `contract_version`. It has not changed across 1.0.0 → 2.0.0 → 3.0.0 → 4.0.0 and will only change if two contract majors ever need to be served side by side. Do not infer compatibility from the path; read `GET /version`.\n\n**Compatibility rules, by object kind:**\n\n* *Signed objects* (`Intent`, `Commitment`, `SignedRequest`) must be byte-stable. Adding a field to one is always a **major** change, because the requester's signature covers its canonical bytes. `default`-ing a missing field does not rescue an old client: the platform would fill the field, recompute the canonical bytes *with* it, and the recomputation would no longer match what was signed.\n* *Response views* (`*View`, `*Response`) may gain fields in a **minor** release. Clients must ignore fields they do not recognize. Removing or retyping a field is major.\n* *Enumerations* (`Operation`, error `code`) may gain members in a **minor** release. Codes are strings, not numbers, precisely so an unknown one from a newer gateway is readable in a log. Treat an unrecognized error code as `internal` and an unrecognized `state` as non-terminal.\n\n**Deprecation policy.** A field or endpoint being withdrawn is first marked `deprecated: true` in this document, with `x-deprecated-since` (the contract version that marked it) and `x-removal-earliest` (the earliest contract version that may remove it). Nothing is removed without having been marked in a released contract first. Announcements accompany the published document; this document is the authoritative record, so a client can detect a deprecation mechanically by diffing it rather than by reading prose.\n\n**4.1.0 is additive**: SVRP-DID-002 actors, described above, and the error code `identity_unavailable`, which only they can receive.\n\n**4.0.0 was breaking**, because `PolicySnapshot` gained `require_delivery_receipts` inside the signed Intent.\n\n**3.0.0 was breaking.** Reads and three previously-open writes now require a signed envelope; `prepare_commitment` takes an envelope instead of a bare `{proposal_id}` body. A 2.0.0 client will receive `signature_missing` (401) from every read.\n\n**2.0.0 was breaking**, because `PolicySnapshot` gained six PLANNER-001 fields and the policy rides inside the signed Intent. Note for anyone who read the earlier rationale: a 1.0.0-shaped Intent submitted to a 2.0.0+ platform is rejected as `schema_invalid` naming the missing field, **not** as `signature_invalid` — the fields have no schema default, so deserialization fails before any signature is recomputed. Verified against a running gateway; see `docs/CONTRACT-VERSION-DRIFT.md`.\n\n## Capabilities not provided\n\nStated explicitly, because a blank space reads as 'not documented yet' rather than 'does not exist':\n\n* **Push event streaming — NOT PROVIDED.** There is no SSE or WebSocket endpoint. `GET /v1/sessions/{session_id}/events` is a *polling* endpoint returning a snapshot; it says so in its own response body (`\"stream\": false`). Poll it, or `GET /v1/sessions/{id}`, at roughly `poll_after_ms`.\n* **Evidence documents — NOT PROVIDED.** See *evidence_hash* above. There is no `GET /v1/evidence/{id}`; evidence is referenced by digest inside `ResultView` and `ReceiptView` only.\n* **Independent verification of `evidence_hash` — NOT PROVIDED.** See above.\n* **Key custody and rotation — NOT PROVIDED by this API.** You hold your own key, and no endpoint here registers, rotates, recovers or revokes one. An SVRP-DID-001 DID is its key: losing the key means losing the identity and access to every session opened under it. An SVRP-DID-002 identity rotates, recovers and revokes keys in its key log at the network's registry and keeps its DID and its sessions; this API follows within 30 seconds, after which a retired key is refused.\n* **Multi-version coexistence — NOT PROVIDED.** One contract major is served at a time.\n"
   },
   "servers": [
     {
@@ -149,7 +149,7 @@
     "/v1/sessions/{session_id}/commitment": {
       "post": {
         "summary": "Prepare the draft Commitment for signing",
-        "description": "Draft the Commitment the requester will be asked to sign.\n\n**Changed in contract 3.0.0:** this is a write and now requires a signed `prepare_commitment` envelope as the request body. It previously accepted a bare `{\"proposal_id\": \"...\"}` with no envelope, so anyone who could name a session could drive its commitment preparation.\n\nSign the returned Commitment's `signing_bytes` and pass the signature to `authorize_proposal`.",
+        "description": "Draft the Commitment the requester will be asked to sign.\n\n**Changed in contract 3.0.0:** this is a write and now requires a signed `prepare_commitment` envelope as the request body. It previously accepted a bare `{\"proposal_id\": \"...\"}` with no envelope, so anyone who could name a session could drive its commitment preparation.\n\nSign the returned Commitment's `signing_bytes` and pass the signature to `authorize_proposal`, as `commitment_signature`, or as `commitment_proof` for an SVRP-DID-002 actor.",
         "operationId": "prepare_commitment",
         "parameters": [
           {
@@ -246,7 +246,7 @@
     "/v1/sessions/{session_id}/authorize": {
       "post": {
         "summary": "Authorize the proposal and start execution",
-        "description": "Activates the Commitment and hands the work to the coordination layer, which schedules it onto a real node. This call may take as long as the delivery does; poll `status` instead if you do not want to hold a connection open.",
+        "description": "Activates the Commitment and hands the work to the coordination layer, which schedules it onto a real node. This call may take as long as the delivery does; poll `status` instead if you do not want to hold a connection open.\n\nThe envelope's `payload` is an `AuthorizeProposalPayload`.",
         "operationId": "authorize_proposal",
         "parameters": [
           {
@@ -684,6 +684,148 @@
           }
         }
       }
+    },
+    "/v1/earnings/mine": {
+      "get": {
+        "summary": "Your own earnings",
+        "description": "**Not a public read.** Every request must carry a signed `get_earnings` envelope in `x-ln-signed-request`, signed by the **node DID** whose earnings are being asked for. There is no anonymous access and no API key: an unsigned request is refused with `401 signature_missing`.\n\nThe DID answered for is taken from the signature, never from the request. The answer covers **every legal DID shape of that signing key** (the six SVRP type codes x the 8-hex and 10-hex id forms, SVRP-DID-001 §4-§5), because ledger rows are written under the node form while operators commonly sign as the agent form: answering for one string under-reports earnings in a way that is byte-identical to having earned nothing. Shapes are **derived from the key**, never matched by prefix — two different keys that share an 8-hex prefix must not see each other's income. The gateway checks **id-binding first** (does `actor_public_key` derive `actor_did`?) and only then the Ed25519 signature, so a real signature over someone else's DID is refused with `401 id_binding_failed` — a valid signature is not a valid identity. Swapping both the DID and the key gives `401 signature_invalid`. Envelopes older or newer than 300000 ms are refused with `401 stale_request`; within that window an identical envelope may be replayed, so treat the header as a bearer credential and never log or forward it. This route is charged a higher rate-limit cost than an ordinary read (each request is a ledger read), so bursts get `429`.\n\nWhat this DID has earned, and — when it has earned nothing — **why**.\n\nThere is deliberately no DID parameter: the DID answered for is the one that signed the request. An endpoint shaped `/v1/earnings/{did}` would make every operator's income public data, with 'only your own' reduced to one server-side `if`.\n\n`contribution_micro` is **Verified Contribution** in micro-units, NOT final Credits: the SVRP §6 factors (QF x RepFactor x RiskMultiplier) are not applied yet and QF is in [0,1], so the number is an UPPER BOUND. Credits on this network are test Credits: no monetary value, not redeemable, no yield promised. `disclaimer` carries that sentence and must be shown to the operator verbatim.\n\n`refusals` / `last_refusal` are the other half of the question: a refusal records the action the operator has to take (bind the paying identity to their operator account, or back off a rate cap). Earnings of zero with no refusal means something different from earnings of zero with one, and a view that hides that leaves the operator with nothing to do.",
+        "operationId": "get_earnings",
+        "security": [
+          {
+            "signedEnvelopeHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "This DID's earnings and refusals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "did",
+                    "rows",
+                    "contribution_micro",
+                    "refusals",
+                    "disclaimer"
+                  ],
+                  "properties": {
+                    "did": {
+                      "type": "string",
+                      "description": "The DID that signed this request."
+                    },
+                    "rows": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Credit-ledger rows for this DID."
+                    },
+                    "contribution_micro": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Sum of Verified Contribution in micro-units. An UPPER BOUND on Credits, not Credits."
+                    },
+                    "refusals": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Accruals refused for this DID."
+                    },
+                    "last_refusal": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The most recent refusal reason, which names the action to take."
+                    },
+                    "disclaimer": {
+                      "type": "string",
+                      "description": "Show verbatim. Test Credits, no value, no yield promised; the number above is an upper bound."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/fuel/mine": {
+      "get": {
+        "summary": "Your own Fuel consumption",
+        "description": "**Not a public read.** Every request must carry a signed `get_fuel` envelope in `x-ln-signed-request`, signed by the DID whose consumption is being asked for. There is no anonymous access and no API key: an unsigned request is refused with `401 signature_missing`.\n\nThe DID answered for is taken from the signature, never from the request. There is deliberately no DID parameter and no query string is read: a `?did=` on this URL is not parsed, not read, and takes part in no decision — the only source of identity is the envelope. An endpoint shaped `/v1/fuel/{did}` would make every integrator's usage curve public data, and for the demand side that curve is the business.\n\nThe answer covers **every legal DID shape of that signing key** (the six SVRP type codes x the 8-hex and 10-hex id forms, SVRP-DID-001 §4-§5). This matters in the opposite direction from `/v1/earnings/mine`: Fuel rows are written under the paying session's `requester_did`, which is commonly the **agent** form, while earnings rows are written under the **node** form. Answering for one string under-reports in a way that is byte-identical to having consumed nothing. Shapes are derived from the key, never matched by prefix. The gateway checks id-binding first, then the Ed25519 signature, so a real signature over someone else's DID is refused with `401 id_binding_failed`. Envelopes outside the 300000 ms window give `401 stale_request`. This route is charged a higher rate-limit cost than an ordinary read (each request is a ledger read), so bursts get `429`.\n\n**This is not a bill and not a balance.** Fuel is in shadow mode: no payment rail is attached and nothing here has been charged. `fuel_micro` is a **LOWER BOUND** on delivered work, because a `SettlementCompleted` event missing an amount or a settlement_id, or whose paying session cannot be read back, is dropped with a log line and no ledger row. `disclaimer` carries that sentence and must be shown verbatim. Fuel (micro-fuel) and earnings (micro-credit) are separate columns with separate dedup keys and **cannot be subtracted from one another**; there is no balance field and there will not be one.\n\n**`500 internal` here does not mean zero consumption.** When the coordinator's Fuel ledger has never bound a network identity — the shape in which no Fuel row can ever have been written — this route refuses rather than answering `rows: 0`. A view that renders an unwired or failed subsystem as an empty ledger invites a third party to reconcile against a zero that was never measured. Treat a 5xx as 'unknown', never as 'nothing'.",
+        "operationId": "get_fuel",
+        "security": [
+          {
+            "signedEnvelopeHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "This identity's recorded Fuel consumption.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "did",
+                    "rows",
+                    "fuel_micro",
+                    "periods",
+                    "disclaimer"
+                  ],
+                  "properties": {
+                    "did": {
+                      "type": "string",
+                      "description": "The DID that signed this request."
+                    },
+                    "rows": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Fuel-ledger rows for this identity."
+                    },
+                    "fuel_micro": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Sum of recorded Fuel in micro-units. A LOWER BOUND on delivered work, not a bill and not a balance."
+                    },
+                    "last_recorded_at": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "format": "int64",
+                      "description": "Epoch seconds of the most recent row. Null means this identity truly has no rows, which is distinct from a 5xx (unknown)."
+                    },
+                    "periods": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Distinct accounting periods this identity has rows in."
+                    },
+                    "disclaimer": {
+                      "type": "string",
+                      "description": "Show verbatim. Shadow mode, nothing charged; the number above is a lower bound."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -763,6 +905,7 @@
               "capability_unavailable",
               "verification_failed",
               "deadline_exceeded",
+              "identity_unavailable",
               "internal"
             ]
           },
@@ -782,7 +925,7 @@
             "description": "Minimum wait before retrying, in milliseconds. Present when `retryable` is true and waiting can help. Mirrored, rounded up to whole seconds, in the `Retry-After` header."
           }
         },
-        "description": "The error body served by every failing endpoint.\n\n| code | HTTP | retryable | meaning |\n|---|---|---|---|\n| `schema_invalid` | 400 | no | the request did not match the published schema |\n| `hash_mismatch` | 400 | no | a hash binding did not hold (commitment vs proposal, or upload bytes vs signed digest) |\n| `signature_missing` | 401 | no | no signature where one was required |\n| `signature_invalid` | 401 | no | the signature did not verify over the canonical bytes |\n| `id_binding_failed` | 401 | no | the public key presented does not derive the DID claimed |\n| `stale_request` | 401 | no | timestamp outside the 300000 ms freshness window — re-sign, do not replay |\n| `not_authorized` | 403 | no | authenticated, but not entitled to this session or object |\n| `not_found` | 404 | no | no such object |\n| `invalid_state` | 409 | no | not legal from the object's current state |\n| `verification_failed` | 409 | no | the delivery ran and its evidence did not pass verification; the Receipt carries the reason |\n| `rate_limited` | 429 | **yes** | too many requests; obey `Retry-After` |\n| `capability_unavailable` | 503 | **yes** | well-formed, but no matching capability is available right now — check `GET /v1/capabilities` |\n| `deadline_exceeded` | 504 | **yes** | the work exceeded the Intent's deadline; retrying means a new Intent with a new deadline |\n| `internal` | 500 | **yes** | a platform failure, deliberately opaque |\n"
+        "description": "The error body served by every failing endpoint.\n\n| code | HTTP | retryable | meaning |\n|---|---|---|---|\n| `schema_invalid` | 400 | no | the request did not match the published schema |\n| `hash_mismatch` | 400 | no | a hash binding did not hold (commitment vs proposal, or upload bytes vs signed digest) |\n| `signature_missing` | 401 | no | no signature where one was required |\n| `signature_invalid` | 401 | no | the signature did not verify over the canonical bytes |\n| `id_binding_failed` | 401 | no | the public key presented does not derive the DID claimed |\n| `stale_request` | 401 | no | timestamp outside the 300000 ms freshness window — re-sign, do not replay |\n| `not_authorized` | 403 | no | authenticated, but not entitled to this session or object |\n| `not_found` | 404 | no | no such object |\n| `invalid_state` | 409 | no | not legal from the object's current state |\n| `verification_failed` | 409 | no | the delivery ran and its evidence did not pass verification; the Receipt carries the reason |\n| `rate_limited` | 429 | **yes** | too many requests; obey `Retry-After` |\n| `capability_unavailable` | 503 | **yes** | well-formed, but no matching capability is available right now — check `GET /v1/capabilities` |\n| `deadline_exceeded` | 504 | **yes** | the work exceeded the Intent's deadline; retrying means a new Intent with a new deadline |\n| `identity_unavailable` | 503 | yes | SVRP-DID-002 actors only: the identity's current state could not be established; sign a new envelope with the same `idempotency_key` |\n| `internal` | 500 | **yes** | a platform failure, deliberately opaque |\n"
       },
       "ObjectRef": {
         "type": "object",
@@ -845,12 +988,14 @@
           "put_object",
           "get_object",
           "put_runtime",
-          "get_capabilities"
+          "get_capabilities",
+          "get_earnings",
+          "get_fuel"
         ]
       },
       "SignedRequest": {
         "type": "object",
-        "description": "The signed envelope. `signature` is a hex Ed25519 signature over the canonical encoding of every other field. `actor_public_key` is only *claimed* until id-binding proves it derives `actor_did` — the gateway checks binding before it checks the signature, because a valid signature under a foreign DID would otherwise authenticate as that DID.",
+        "description": "The signed envelope. `signature` is a hex Ed25519 signature over the canonical encoding of every other field. `actor_public_key` is only *claimed* until id-binding proves it derives `actor_did` — the gateway checks binding before it checks the signature, because a valid signature under a foreign DID would otherwise authenticate as that DID. An SVRP-DID-002 actor signs with `proof` instead: see that field.",
         "required": [
           "operation",
           "request_id",
@@ -875,15 +1020,16 @@
           },
           "actor_did": {
             "type": "string",
-            "pattern": "^did:svrp:[hadrns]:[0-9a-f]{8}([0-9a-f]{2})?$"
+            "pattern": "^did:svrp:([hadrns]:[0-9a-f]{8}([0-9a-f]{2})?|2:[hadrns]:[0-9a-f]{32})$",
+            "description": "An SVRP-DID-001 short DID, or an SVRP-DID-002 DID. An SVRP-DID-002 DID must be anchored at the network's registry."
           },
           "actor_public_key": {
             "type": "string",
-            "description": "Base58 Ed25519 public key."
+            "description": "Base58 Ed25519 public key. For an SVRP-DID-002 actor: empty, or the lowercase hex of its active public key; it is compared with the registered key and never used in its place."
           },
           "nonce": {
             "type": "string",
-            "description": "Required for writes. Single-use per actor."
+            "description": "Required for writes. Single-use per actor. For an SVRP-DID-002 actor also required for reads, at most 128 bytes; a retry is a newly signed envelope with the same `idempotency_key`."
           },
           "timestamp_ms": {
             "type": "integer",
@@ -895,7 +1041,24 @@
           },
           "signature": {
             "type": "string",
-            "pattern": "^[0-9a-f]{128}$"
+            "pattern": "^([0-9a-f]{128})?$",
+            "description": "Hex Ed25519 signature. Empty for an SVRP-DID-002 actor, required otherwise."
+          },
+          "proof": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SvrpProof"
+              }
+            ],
+            "description": "SVRP-DID-002 actor only, and required for one: a proof with context `MESSAGE` over the ASCII bytes `libertynet-coordination:v2:request:` followed by the canonical encoding of every field except `signature` and `proof`."
+          },
+          "delegation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SvrpDelegationGrant"
+              }
+            ],
+            "description": "SVRP-DID-002 actor only: the grant under which it acts for the delegator, whose sessions the request is then about. Covered by `proof`. Scopes: `compute.submit` (submit_intent, put_object, put_runtime), `compute.authorize` (prepare_commitment, authorize_proposal), `compute.cancel` (cancel_session), `ledger.read` (get_earnings, get_fuel), `compute.read` (every other read). `authorize_proposal` spends the commitment's `maximum_price` from `max_budget`."
           }
         }
       },
@@ -1029,6 +1192,7 @@
           "request_freshness_window_ms",
           "proposal_validity_ms",
           "require_signed_snapshots",
+          "require_delivery_receipts",
           "trusted_snapshot_issuers",
           "snapshot_freshness_window_ms",
           "require_recovery_capability",
@@ -1085,6 +1249,11 @@
           "require_signed_snapshots": {
             "type": "boolean",
             "description": "Must every Scheduler scoring input arrive as a verified, signed snapshot (PLANNER-001 §11.3)? Defaults to true.",
+            "default": true
+          },
+          "require_delivery_receipts": {
+            "type": "boolean",
+            "description": "Must a completed business close with signed, third-party-checkable delivery receipts? Defaults to true. A deployment that cannot issue them refuses the business before dispatching work rather than completing it with an empty list.",
             "default": true
           },
           "trusted_snapshot_issuers": {
@@ -1209,10 +1378,28 @@
             "type": "string"
           },
           "public_key": {
-            "type": "string"
+            "type": "string",
+            "description": "Base58 Ed25519 public key. Empty when `proof` is present."
           },
           "signature": {
-            "type": "string"
+            "type": "string",
+            "description": "Hex Ed25519 signature over the canonical terms. Empty when `proof` is present."
+          },
+          "proof": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SvrpProof"
+              }
+            ],
+            "description": "SVRP-DID-002 signer only: a proof with context `MESSAGE` over the ASCII bytes `libertynet-coordination:v2:commitment:` followed by the canonical terms."
+          },
+          "delegation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SvrpDelegationGrant"
+              }
+            ],
+            "description": "SVRP-DID-002 only: the grant under which `signer_did` signed for the requester."
           }
         }
       },
@@ -1377,6 +1564,11 @@
           "price": {
             "type": "integer",
             "format": "int64"
+          },
+          "authorized_amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Amount payable to this member if it actually delivers. Standby quotes are shown here; `price` stays 0 for standbys because standing by is unpaid. ABSENT means the proposal predates this field and the requester never signed any delivery amount for this member - that is NOT the same as 0, which means the requester signed it as one that is not paid for delivery. Do not render both as 0."
           }
         }
       },
@@ -1438,6 +1630,11 @@
           "maximum_price": {
             "type": "integer",
             "format": "int64"
+          },
+          "failover_max_payable": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Advisory display value, NOT an enforced ceiling. Computed as max(bundle.authorized_amount) capped at maximum_price, i.e. what a failover could cost once the settlement ceiling is raised to each provider's own signed quote. As of 2026-11-09 that ceiling is NOT in force: settlement pays min(payee.authorized_amount, agreed_price), so nothing above agreed_price is payable today and a standby that quoted more than the primary absorbs the difference itself. Treat this as an upper bound on the upper bound — the amount actually payable is always <= agreed_price until the authorization UI that must display this number exists. Omitted when zero (a proposal written before this field existed, or one where no member is authorized any amount): absent and 0 mean the same thing here."
           },
           "estimated_completion_ms": {
             "type": "integer",
@@ -1843,6 +2040,45 @@
           }
         }
       },
+      "AuthorizeProposalPayload": {
+        "type": "object",
+        "description": "`payload` of an `authorize_proposal` envelope.",
+        "required": [
+          "session_id",
+          "commitment_id",
+          "commitment_signature",
+          "intent"
+        ],
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "commitment_id": {
+            "type": "string"
+          },
+          "commitment_signature": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{128})?$",
+            "description": "Hex Ed25519 signature over the Commitment's `signing_bytes`. Empty for an SVRP-DID-002 actor, required otherwise."
+          },
+          "commitment_proof": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SvrpProof"
+              }
+            ],
+            "description": "SVRP-DID-002 actor only, and required for one: a proof with context `MESSAGE` over the ASCII bytes `libertynet-coordination:v2:commitment:` followed by the Commitment's `signing_bytes`."
+          },
+          "intent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Intent"
+              }
+            ],
+            "description": "The Intent being authorized, unchanged."
+          }
+        }
+      },
       "PrepareCommitmentPayload": {
         "type": "object",
         "required": [
@@ -1947,7 +2183,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Advertised unit price range, in the same integer unit as `budget_limit`. Absent — not zero — when no provider is known; a range of zero would read as 'free'."
+            "description": "Range of the prices providers actually quoted for one unit of this capability, in the same integer unit as `budget_limit`. Each figure comes from a signed quote by the provider that named it, gathered by the same discovery probe that measures availability — so a provider that answered but named no price contributes to `providers_known` and not to this range. Absent — not zero — when no provider quoted; a range of zero would read as 'free'."
           }
         }
       },
@@ -2005,6 +2241,26 @@
             "description": "Suggested interval before polling again. 300 ms today."
           }
         }
+      },
+      "SvrpProof": {
+        "type": "object",
+        "description": "SVRP-DID-002 §5 `Proof`. `Ed25519+ML-DSA-65` carries both signatures and both must verify.",
+        "required": [
+          "alg",
+          "signature"
+        ],
+        "properties": {
+          "alg": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        }
+      },
+      "SvrpDelegationGrant": {
+        "type": "object",
+        "description": "SVRP-DID-002 §7 `DelegationGrant`, exactly as the delegator issued it."
       }
     },
     "securitySchemes": {
@@ -2012,7 +2268,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "x-ln-signed-request",
-        "description": "A `SignedRequest` serialized to JSON and encoded as base64url without padding. Used by every endpoint that has no JSON body of its own — all reads, and the two byte-upload endpoints. The envelope's `operation` must match the endpoint, and for session-scoped endpoints its `payload.session_id` must match the URL."
+        "description": "A `SignedRequest` serialized to JSON and encoded as base64url without padding. **This is the only authentication this API has** — there are no API keys and no anonymous `/v1` reads. The acting identity is the one the envelope is signed by: id-binding (`actor_public_key` derives `actor_did`) is verified **before** the signature, and the freshness window is 300000 ms. Used by every endpoint that has no JSON body of its own — all reads, and the two byte-upload endpoints. The envelope's `operation` must match the endpoint, and for session-scoped endpoints its `payload.session_id` must match the URL."
       },
       "signedEnvelopeBody": {
         "type": "apiKey",

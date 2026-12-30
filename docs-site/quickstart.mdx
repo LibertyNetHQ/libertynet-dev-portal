@@ -7,7 +7,8 @@ import { Status } from '/snippets/status.mdx';
 
 Four steps. The first needs nothing but `curl`; the rest need only Node.js **or** Python, with no
 packages to install. Every snippet on this page was run against the live network before it was
-published, and the outputs shown are the real ones.
+published, and the outputs shown are the real ones from that time. Step 4 cannot be completed
+today, because the node it called is no longer running; it says so where it starts.
 
 <Info>
 **There is no signup step.** Discovery on LibertyNet is public. You are not waiting for a key,
@@ -222,16 +223,20 @@ Verifying an identity proves the DID matches the key. It does **not** prove anyo
 or that whoever answers holds the private key. This step does both.
 
 <Warning>
-**Most nodes on the network cannot be called by you.** Of 28 records right now, 4 advertise
-RFC1918 addresses and 13 advertise `node://someones-laptop` labels — real to their operator,
-unreachable from anywhere else. Ask the registry for the ones that are actually usable:
+**This step cannot be completed on the live network today.** <Status level="testing" />
+
+It needs a node that answers `POST /echo` over HTTPS. The project's demo node did, and it is
+no longer running. The registry still tells you which nodes are publicly reachable and carry
+a registration signature:
 
 ```bash
 curl -s 'https://registry.libertynet.ai/nodes?callable=1'
 ```
 
-That returns nodes which are **publicly reachable and carry a registration signature**.
-Today that is a small number, and the SDKs default to exactly this set.
+but they advertise a bare `host:port`, not an HTTP URL, so the script below stops with an
+error. Read it for the method, or run it against a node of your own:
+[`demo-node/server.py`](https://github.com/LibertyNetHQ/libertynet-dev-portal/tree/main/demo-node)
+answers `/echo`. Steps 1–3 are not affected.
 </Warning>
 
 ```python act.py
@@ -278,32 +283,28 @@ Ed25519PublicKey.from_public_bytes(key_bytes(reply["public_key"])).verify(
 print("the node holds the private key for the identity you verified")
 ```
 
-```text Real run
-called    https://libertynet.ai/demo-node
+```text Recorded while the demo node was running
+called    (the demo node, not running today)
 signed    libertynet-demo-node-response:v1\n3f2a1c…\n1785561148
 signature G7Y9CFkGBac8TamouNgJhz4vt9yPSouAPuMK2Dvi2EWw …
 the node holds the private key for the identity you verified
 ```
 
-That is the whole loop: you found a node, checked its identity against arithmetic, called it,
-and confirmed the reply came from the key you checked. No account, no API key, nobody's
-permission.
+That is the whole loop: find a node, check its identity against arithmetic, call it, and
+confirm the reply came from the key you checked. No account, no API key, nobody's permission.
 
 <Note>
-**About the node you just called.** `did:svrp:n:dbe63a0c` at `https://libertynet.ai/demo-node`
-is a canonical demo node run by the project. It exists so this page is true for people
-outside it, and it deliberately holds nothing of value — its key signs its own registration
-and these demo replies, nothing else.
-
-It is not a special case: it registers, signs and heartbeats through exactly the same public
-endpoints your node would. [Run your own](/guides/service-agent).
+**About the node in that recording.** `did:svrp:n:dbe63a0c` was a canonical demo node run by
+the project at `libertynet.ai/demo-node`. That address no longer answers and the node is no
+longer registered. It was not a special case: it registered, signed and heartbeated through
+the same public endpoints your node would. [Run your own](/guides/service-agent).
 </Note>
 
 <Warning>
 **Never put a private key in a config file, a `.env`, or anywhere in a repository.**
 
-Nothing in this quickstart needs one — discovery and verification are public, and the demo
-node signs with its own key, not yours. When you do eventually hold a key (as an operator),
+Nothing in this quickstart needs one — discovery and verification are public, and the
+node you call signs with its own key, not yours. When you do eventually hold a key (as an operator),
 read it from your OS keychain or a secret manager at the point of use:
 
 ```python
@@ -350,9 +351,10 @@ There is no flag to disable identity verification. A client that trusts unverifi
 is not a client we are willing to ship.
 
 <Note>
-Expect small numbers. Right now `callable()` returns **1** of 28 records. That is a true
-statement about the state of the network, not a bug in your code — and printing one address
-that answers is more useful than printing 28 that time out.
+`callable()` returns nodes that are publicly reachable, fresh and signed. The number changes
+with the network, and it can be small or zero. That is a statement about the state of the
+network, not a bug in your code. Most of these nodes advertise a bare `host:port`, not an HTTP
+URL.
 </Note>
 
 See [SDK overview](/sdk/overview) for installation, including how to run it from source today.

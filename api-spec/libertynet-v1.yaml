@@ -16,13 +16,13 @@ info:
     | Surface | Base URL | What it does |
     |---|---|---|
     | Registry | `https://registry.libertynet.ai` | Discovery, operator identity, node binding. |
-    | Coordination | `https://libertynet.ai/coordination` | Intent → Proposal → Commitment → authorize → Result → Receipt, executed on a real provider fleet. |
+    | Coordination | `https://coordination.libertynet.ai` | Intent → Proposal → Commitment → authorize → Result → Receipt, executed on a real provider fleet. |
 
     Coordination is **implemented and callable today**, not planned: `POST /v1/intents` opens a
     session, `POST /v1/sessions/{session_id}/authorize` runs the work on a real node, and
     `GET /v1/sessions/{session_id}/receipt` returns a Receipt naming the provider that did it.
     Earlier revisions of this document described that loop as unbuilt. It is built, and there is
-    an application using it: `https://libertynet.ai/compute` is the Compute App, which reaches
+    an application using it: `https://compute.libertynet.ai` is the Compute App, which reaches
     the platform over exactly these public endpoints and no private ones.
 
     Two things the Receipt does **not** mean. The `settlement.amount` it carries is an
@@ -61,7 +61,7 @@ info:
     Credits are a **test unit** — not cash, and not a claim on future value.
   contact:
     name: LibertyNet developer support
-    url: https://docs.libertynet.ai/community
+    url: https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/community.mdx
   license:
     name: See repository
     url: https://github.com/LibertyNetHQ/libertynet-dev-portal
@@ -69,7 +69,7 @@ info:
 servers:
   - url: https://registry.libertynet.ai
     description: Production registry (live)
-  - url: https://libertynet.ai/coordination
+  - url: https://coordination.libertynet.ai
     description: |
       Public coordination gateway (live). Discovery, identity and binding are on the registry;
       the coordination operations are here. Every path under this server carries its own
@@ -771,7 +771,7 @@ paths:
               schema:
                 "$ref": "#/components/schemas/CoordinationHealth"
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /version:
     get:
@@ -788,7 +788,7 @@ paths:
               schema:
                 "$ref": "#/components/schemas/CoordinationVersion"
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /openapi.json:
     get:
@@ -801,7 +801,7 @@ paths:
         "200":
           description: "The OpenAPI document"
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/intents:
     post:
@@ -835,7 +835,7 @@ paths:
       security:
         - signedEnvelopeBody: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/proposal:
     get:
@@ -865,12 +865,12 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/commitment:
     post:
       summary: "Prepare the draft Commitment for signing"
-      description: "Draft the Commitment the requester will be asked to sign.\n\n**Changed in contract 3.0.0:** this is a write and now requires a signed `prepare_commitment` envelope as the request body. It previously accepted a bare `{\"proposal_id\": \"...\"}` with no envelope, so anyone who could name a session could drive its commitment preparation.\n\nSign the returned Commitment's `signing_bytes` and pass the signature to `authorize_proposal`."
+      description: "Draft the Commitment the requester will be asked to sign.\n\n**Changed in contract 3.0.0:** this is a write and now requires a signed `prepare_commitment` envelope as the request body. It previously accepted a bare `{\"proposal_id\": \"...\"}` with no envelope, so anyone who could name a session could drive its commitment preparation.\n\nSign the returned Commitment's `signing_bytes` and pass the signature to `authorize_proposal`, as `commitment_signature`, or as `commitment_proof` for an SVRP-DID-002 actor."
       x-ln-status: implemented
       operationId: "prepare_commitment"
       tags:
@@ -932,12 +932,12 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/authorize:
     post:
       summary: "Authorize the proposal and start execution"
-      description: "Activates the Commitment and hands the work to the coordination layer, which schedules it onto a real node. This call may take as long as the delivery does; poll `status` instead if you do not want to hold a connection open."
+      description: "Activates the Commitment and hands the work to the coordination layer, which schedules it onto a real node. This call may take as long as the delivery does; poll `status` instead if you do not want to hold a connection open.\n\nThe envelope's `payload` is an `AuthorizeProposalPayload`."
       x-ln-status: implemented
       operationId: "authorize_proposal"
       tags:
@@ -968,7 +968,7 @@ paths:
       security:
         - signedEnvelopeBody: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/cancel:
     post:
@@ -1003,7 +1003,7 @@ paths:
       security:
         - signedEnvelopeBody: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}:
     get:
@@ -1033,7 +1033,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/result:
     get:
@@ -1063,7 +1063,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/receipt:
     get:
@@ -1093,7 +1093,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/objects:
     post:
@@ -1128,7 +1128,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/objects/{object_id}:
     get:
@@ -1163,7 +1163,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/runtimes:
     post:
@@ -1198,7 +1198,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/capabilities:
     get:
@@ -1226,7 +1226,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/events:
     get:
@@ -1256,7 +1256,118 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
+        description: "Public coordination gateway"
+  /v1/earnings/mine:
+    get:
+      summary: "Your own earnings"
+      description: "**Not a public read.** Every request must carry a signed `get_earnings` envelope in `x-ln-signed-request`, signed by the **node DID** whose earnings are being asked for. There is no anonymous access and no API key: an unsigned request is refused with `401 signature_missing`.\n\nThe DID answered for is taken from the signature, never from the request. The answer covers **every legal DID shape of that signing key** (the six SVRP type codes x the 8-hex and 10-hex id forms, SVRP-DID-001 §4-§5), because ledger rows are written under the node form while operators commonly sign as the agent form: answering for one string under-reports earnings in a way that is byte-identical to having earned nothing. Shapes are **derived from the key**, never matched by prefix — two different keys that share an 8-hex prefix must not see each other's income. The gateway checks **id-binding first** (does `actor_public_key` derive `actor_did`?) and only then the Ed25519 signature, so a real signature over someone else's DID is refused with `401 id_binding_failed` — a valid signature is not a valid identity. Swapping both the DID and the key gives `401 signature_invalid`. Envelopes older or newer than 300000 ms are refused with `401 stale_request`; within that window an identical envelope may be replayed, so treat the header as a bearer credential and never log or forward it. This route is charged a higher rate-limit cost than an ordinary read (each request is a ledger read), so bursts get `429`.\n\nWhat this DID has earned, and — when it has earned nothing — **why**.\n\nThere is deliberately no DID parameter: the DID answered for is the one that signed the request. An endpoint shaped `/v1/earnings/{did}` would make every operator's income public data, with 'only your own' reduced to one server-side `if`.\n\n`contribution_micro` is **Verified Contribution** in micro-units, NOT final Credits: the SVRP §6 factors (QF x RepFactor x RiskMultiplier) are not applied yet and QF is in [0,1], so the number is an UPPER BOUND. Credits on this network are test Credits: no monetary value, not redeemable, no yield promised. `disclaimer` carries that sentence and must be shown to the operator verbatim.\n\n`refusals` / `last_refusal` are the other half of the question: a refusal records the action the operator has to take (bind the paying identity to their operator account, or back off a rate cap). Earnings of zero with no refusal means something different from earnings of zero with one, and a view that hides that leaves the operator with nothing to do."
+      x-ln-status: implemented
+      operationId: "get_earnings"
+      tags:
+        - "Coordination"
+      responses:
+        "200":
+          description: "This DID's earnings and refusals."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "did"
+                  - "rows"
+                  - "contribution_micro"
+                  - "refusals"
+                  - "disclaimer"
+                properties:
+                  did:
+                    type: "string"
+                    description: "The DID that signed this request."
+                  rows:
+                    type: "integer"
+                    format: "int64"
+                    description: "Credit-ledger rows for this DID."
+                  contribution_micro:
+                    type: "integer"
+                    format: "int64"
+                    description: "Sum of Verified Contribution in micro-units. An UPPER BOUND on Credits, not Credits."
+                  refusals:
+                    type: "integer"
+                    format: "int64"
+                    description: "Accruals refused for this DID."
+                  last_refusal:
+                    type:
+                      - "string"
+                      - "null"
+                    description: "The most recent refusal reason, which names the action to take."
+                  disclaimer:
+                    type: "string"
+                    description: "Show verbatim. Test Credits, no value, no yield promised; the number above is an upper bound."
+        "401":
+          "$ref": "#/components/responses/CoordinationError"
+        "429":
+          "$ref": "#/components/responses/CoordinationError"
+      security:
+        - signedEnvelopeHeader: []
+    servers:
+      - url: "https://coordination.libertynet.ai"
+        description: "Public coordination gateway"
+  /v1/fuel/mine:
+    get:
+      summary: "Your own Fuel consumption"
+      description: "**Not a public read.** Every request must carry a signed `get_fuel` envelope in `x-ln-signed-request`, signed by the DID whose consumption is being asked for. There is no anonymous access and no API key: an unsigned request is refused with `401 signature_missing`.\n\nThe DID answered for is taken from the signature, never from the request. There is deliberately no DID parameter and no query string is read: a `?did=` on this URL is not parsed, not read, and takes part in no decision — the only source of identity is the envelope. An endpoint shaped `/v1/fuel/{did}` would make every integrator's usage curve public data, and for the demand side that curve is the business.\n\nThe answer covers **every legal DID shape of that signing key** (the six SVRP type codes x the 8-hex and 10-hex id forms, SVRP-DID-001 §4-§5). This matters in the opposite direction from `/v1/earnings/mine`: Fuel rows are written under the paying session's `requester_did`, which is commonly the **agent** form, while earnings rows are written under the **node** form. Answering for one string under-reports in a way that is byte-identical to having consumed nothing. Shapes are derived from the key, never matched by prefix. The gateway checks id-binding first, then the Ed25519 signature, so a real signature over someone else's DID is refused with `401 id_binding_failed`. Envelopes outside the 300000 ms window give `401 stale_request`. This route is charged a higher rate-limit cost than an ordinary read (each request is a ledger read), so bursts get `429`.\n\n**This is not a bill and not a balance.** Fuel is in shadow mode: no payment rail is attached and nothing here has been charged. `fuel_micro` is a **LOWER BOUND** on delivered work, because a `SettlementCompleted` event missing an amount or a settlement_id, or whose paying session cannot be read back, is dropped with a log line and no ledger row. `disclaimer` carries that sentence and must be shown verbatim. Fuel (micro-fuel) and earnings (micro-credit) are separate columns with separate dedup keys and **cannot be subtracted from one another**; there is no balance field and there will not be one.\n\n**`500 internal` here does not mean zero consumption.** When the coordinator's Fuel ledger has never bound a network identity — the shape in which no Fuel row can ever have been written — this route refuses rather than answering `rows: 0`. A view that renders an unwired or failed subsystem as an empty ledger invites a third party to reconcile against a zero that was never measured. Treat a 5xx as 'unknown', never as 'nothing'."
+      x-ln-status: implemented
+      operationId: "get_fuel"
+      tags:
+        - "Coordination"
+      responses:
+        "200":
+          description: "This identity's recorded Fuel consumption."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "did"
+                  - "rows"
+                  - "fuel_micro"
+                  - "periods"
+                  - "disclaimer"
+                properties:
+                  did:
+                    type: "string"
+                    description: "The DID that signed this request."
+                  rows:
+                    type: "integer"
+                    format: "int64"
+                    description: "Fuel-ledger rows for this identity."
+                  fuel_micro:
+                    type: "integer"
+                    format: "int64"
+                    description: "Sum of recorded Fuel in micro-units. A LOWER BOUND on delivered work, not a bill and not a balance."
+                  last_recorded_at:
+                    type:
+                      - "integer"
+                      - "null"
+                    format: "int64"
+                    description: "Epoch seconds of the most recent row. Null means this identity truly has no rows, which is distinct from a 5xx (unknown)."
+                  periods:
+                    type: "integer"
+                    format: "int64"
+                    description: "Distinct accounting periods this identity has rows in."
+                  disclaimer:
+                    type: "string"
+                    description: "Show verbatim. Shadow mode, nothing charged; the number above is a lower bound."
+        "401":
+          "$ref": "#/components/responses/CoordinationError"
+        "429":
+          "$ref": "#/components/responses/CoordinationError"
+        "500":
+          "$ref": "#/components/responses/CoordinationError"
+      security:
+        - signedEnvelopeHeader: []
+    servers:
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   # <<< END generated coordination paths
 
@@ -1336,7 +1447,7 @@ components:
       type: object
       description: |
         Every error carries a stable machine-readable `code`. Look it up in the
-        [error dictionary](https://docs.libertynet.ai/reference/errors) — each one is documented
+        [error dictionary](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/reference/errors.mdx) — each one is documented
         with its cause and its fix.
       required: [error]
       properties:
@@ -1655,6 +1766,7 @@ components:
             - "capability_unavailable"
             - "verification_failed"
             - "deadline_exceeded"
+            - "identity_unavailable"
             - "internal"
         message:
           type: "string"
@@ -1667,7 +1779,7 @@ components:
             - "null"
           format: "int64"
           description: "Minimum wait before retrying, in milliseconds. Present when `retryable` is true and waiting can help. Mirrored, rounded up to whole seconds, in the `Retry-After` header."
-      description: "The error body served by every failing endpoint.\n\n| code | HTTP | retryable | meaning |\n|---|---|---|---|\n| `schema_invalid` | 400 | no | the request did not match the published schema |\n| `hash_mismatch` | 400 | no | a hash binding did not hold (commitment vs proposal, or upload bytes vs signed digest) |\n| `signature_missing` | 401 | no | no signature where one was required |\n| `signature_invalid` | 401 | no | the signature did not verify over the canonical bytes |\n| `id_binding_failed` | 401 | no | the public key presented does not derive the DID claimed |\n| `stale_request` | 401 | no | timestamp outside the 300000 ms freshness window — re-sign, do not replay |\n| `not_authorized` | 403 | no | authenticated, but not entitled to this session or object |\n| `not_found` | 404 | no | no such object |\n| `invalid_state` | 409 | no | not legal from the object's current state |\n| `verification_failed` | 409 | no | the delivery ran and its evidence did not pass verification; the Receipt carries the reason |\n| `rate_limited` | 429 | **yes** | too many requests; obey `Retry-After` |\n| `capability_unavailable` | 503 | **yes** | well-formed, but no matching capability is available right now — check `GET /v1/capabilities` |\n| `deadline_exceeded` | 504 | **yes** | the work exceeded the Intent's deadline; retrying means a new Intent with a new deadline |\n| `internal` | 500 | **yes** | a platform failure, deliberately opaque |\n"
+      description: "The error body served by every failing endpoint.\n\n| code | HTTP | retryable | meaning |\n|---|---|---|---|\n| `schema_invalid` | 400 | no | the request did not match the published schema |\n| `hash_mismatch` | 400 | no | a hash binding did not hold (commitment vs proposal, or upload bytes vs signed digest) |\n| `signature_missing` | 401 | no | no signature where one was required |\n| `signature_invalid` | 401 | no | the signature did not verify over the canonical bytes |\n| `id_binding_failed` | 401 | no | the public key presented does not derive the DID claimed |\n| `stale_request` | 401 | no | timestamp outside the 300000 ms freshness window — re-sign, do not replay |\n| `not_authorized` | 403 | no | authenticated, but not entitled to this session or object |\n| `not_found` | 404 | no | no such object |\n| `invalid_state` | 409 | no | not legal from the object's current state |\n| `verification_failed` | 409 | no | the delivery ran and its evidence did not pass verification; the Receipt carries the reason |\n| `rate_limited` | 429 | **yes** | too many requests; obey `Retry-After` |\n| `capability_unavailable` | 503 | **yes** | well-formed, but no matching capability is available right now — check `GET /v1/capabilities` |\n| `deadline_exceeded` | 504 | **yes** | the work exceeded the Intent's deadline; retrying means a new Intent with a new deadline |\n| `identity_unavailable` | 503 | yes | SVRP-DID-002 actors only: the identity's current state could not be established; sign a new envelope with the same `idempotency_key` |\n| `internal` | 500 | **yes** | a platform failure, deliberately opaque |\n"
     CoordinationObjectRef:
       type: "object"
       required:
@@ -1718,9 +1830,11 @@ components:
         - "get_object"
         - "put_runtime"
         - "get_capabilities"
+        - "get_earnings"
+        - "get_fuel"
     CoordinationSignedRequest:
       type: "object"
-      description: "The signed envelope. `signature` is a hex Ed25519 signature over the canonical encoding of every other field. `actor_public_key` is only *claimed* until id-binding proves it derives `actor_did` — the gateway checks binding before it checks the signature, because a valid signature under a foreign DID would otherwise authenticate as that DID."
+      description: "The signed envelope. `signature` is a hex Ed25519 signature over the canonical encoding of every other field. `actor_public_key` is only *claimed* until id-binding proves it derives `actor_did` — the gateway checks binding before it checks the signature, because a valid signature under a foreign DID would otherwise authenticate as that DID. An SVRP-DID-002 actor signs with `proof` instead: see that field."
       required:
         - "operation"
         - "request_id"
@@ -1741,13 +1855,14 @@ components:
           description: "Required for writes. One key means one effect."
         actor_did:
           type: "string"
-          pattern: "^did:svrp:[hadrns]:[0-9a-f]{8}([0-9a-f]{2})?$"
+          pattern: "^did:svrp:([hadrns]:[0-9a-f]{8}([0-9a-f]{2})?|2:[hadrns]:[0-9a-f]{32})$"
+          description: "An SVRP-DID-001 short DID, or an SVRP-DID-002 DID. An SVRP-DID-002 DID must be anchored at the network's registry."
         actor_public_key:
           type: "string"
-          description: "Base58 Ed25519 public key."
+          description: "Base58 Ed25519 public key. For an SVRP-DID-002 actor: empty, or the lowercase hex of its active public key; it is compared with the registered key and never used in its place."
         nonce:
           type: "string"
-          description: "Required for writes. Single-use per actor."
+          description: "Required for writes. Single-use per actor. For an SVRP-DID-002 actor also required for reads, at most 128 bytes; a retry is a newly signed envelope with the same `idempotency_key`."
         timestamp_ms:
           type: "integer"
           format: "int64"
@@ -1756,7 +1871,16 @@ components:
           description: "Operation-specific; signed verbatim."
         signature:
           type: "string"
-          pattern: "^[0-9a-f]{128}$"
+          pattern: "^([0-9a-f]{128})?$"
+          description: "Hex Ed25519 signature. Empty for an SVRP-DID-002 actor, required otherwise."
+        proof:
+          allOf:
+            - "$ref": "#/components/schemas/CoordinationSvrpProof"
+          description: "SVRP-DID-002 actor only, and required for one: a proof with context `MESSAGE` over the ASCII bytes `libertynet-coordination:v2:request:` followed by the canonical encoding of every field except `signature` and `proof`."
+        delegation:
+          allOf:
+            - "$ref": "#/components/schemas/CoordinationSvrpDelegationGrant"
+          description: "SVRP-DID-002 actor only: the grant under which it acts for the delegator, whose sessions the request is then about. Covered by `proof`. Scopes: `compute.submit` (submit_intent, put_object, put_runtime), `compute.authorize` (prepare_commitment, authorize_proposal), `compute.cancel` (cancel_session), `ledger.read` (get_earnings, get_fuel), `compute.read` (every other read). `authorize_proposal` spends the commitment's `maximum_price` from `max_budget`."
     CoordinationSecurityLevel:
       type: "string"
       enum:
@@ -1861,6 +1985,7 @@ components:
         - "request_freshness_window_ms"
         - "proposal_validity_ms"
         - "require_signed_snapshots"
+        - "require_delivery_receipts"
         - "trusted_snapshot_issuers"
         - "snapshot_freshness_window_ms"
         - "require_recovery_capability"
@@ -1902,6 +2027,10 @@ components:
         require_signed_snapshots:
           type: "boolean"
           description: "Must every Scheduler scoring input arrive as a verified, signed snapshot (PLANNER-001 §11.3)? Defaults to true."
+          default: true
+        require_delivery_receipts:
+          type: "boolean"
+          description: "Must a completed business close with signed, third-party-checkable delivery receipts? Defaults to true. A deployment that cannot issue them refuses the business before dispatching work rather than completing it with an empty list."
           default: true
         trusted_snapshot_issuers:
           type: "array"
@@ -1994,8 +2123,18 @@ components:
           type: "string"
         public_key:
           type: "string"
+          description: "Base58 Ed25519 public key. Empty when `proof` is present."
         signature:
           type: "string"
+          description: "Hex Ed25519 signature over the canonical terms. Empty when `proof` is present."
+        proof:
+          allOf:
+            - "$ref": "#/components/schemas/CoordinationSvrpProof"
+          description: "SVRP-DID-002 signer only: a proof with context `MESSAGE` over the ASCII bytes `libertynet-coordination:v2:commitment:` followed by the canonical terms."
+        delegation:
+          allOf:
+            - "$ref": "#/components/schemas/CoordinationSvrpDelegationGrant"
+          description: "SVRP-DID-002 only: the grant under which `signer_did` signed for the requester."
     CoordinationCommitment:
       type: "object"
       description: "Signed by the requester. `signatures` and `state` are excluded from the signing bytes, so adding a signature or advancing the lifecycle does not invalidate signatures already made."
@@ -2117,6 +2256,10 @@ components:
         price:
           type: "integer"
           format: "int64"
+        authorized_amount:
+          type: "integer"
+          format: "int64"
+          description: "Amount payable to this member if it actually delivers. Standby quotes are shown here; `price` stays 0 for standbys because standing by is unpaid. ABSENT means the proposal predates this field and the requester never signed any delivery amount for this member - that is NOT the same as 0, which means the requester signed it as one that is not paid for delivery. Do not render both as 0."
     CoordinationProposalView:
       type: "object"
       required:
@@ -2165,6 +2308,10 @@ components:
         maximum_price:
           type: "integer"
           format: "int64"
+        failover_max_payable:
+          type: "integer"
+          format: "int64"
+          description: "Advisory display value, NOT an enforced ceiling. Computed as max(bundle.authorized_amount) capped at maximum_price, i.e. what a failover could cost once the settlement ceiling is raised to each provider's own signed quote. As of 2026-11-09 that ceiling is NOT in force: settlement pays min(payee.authorized_amount, agreed_price), so nothing above agreed_price is payable today and a standby that quoted more than the primary absorbs the difference itself. Treat this as an upper bound on the upper bound — the amount actually payable is always <= agreed_price until the authorization UI that must display this number exists. Omitted when zero (a proposal written before this field existed, or one where no member is authorized any amount): absent and 0 mean the same thing here."
         estimated_completion_ms:
           type: "integer"
           format: "int64"
@@ -2451,6 +2598,31 @@ components:
         session_id:
           type: "string"
           pattern: "^sess_[0-9a-f]{32}$"
+    CoordinationAuthorizeProposalPayload:
+      type: "object"
+      description: "`payload` of an `authorize_proposal` envelope."
+      required:
+        - "session_id"
+        - "commitment_id"
+        - "commitment_signature"
+        - "intent"
+      properties:
+        session_id:
+          type: "string"
+        commitment_id:
+          type: "string"
+        commitment_signature:
+          type: "string"
+          pattern: "^([0-9a-f]{128})?$"
+          description: "Hex Ed25519 signature over the Commitment's `signing_bytes`. Empty for an SVRP-DID-002 actor, required otherwise."
+        commitment_proof:
+          allOf:
+            - "$ref": "#/components/schemas/CoordinationSvrpProof"
+          description: "SVRP-DID-002 actor only, and required for one: a proof with context `MESSAGE` over the ASCII bytes `libertynet-coordination:v2:commitment:` followed by the Commitment's `signing_bytes`."
+        intent:
+          allOf:
+            - "$ref": "#/components/schemas/CoordinationIntent"
+          description: "The Intent being authorized, unchanged."
     CoordinationPrepareCommitmentPayload:
       type: "object"
       required:
@@ -2529,7 +2701,7 @@ components:
             - "integer"
             - "null"
           format: "int64"
-          description: "Advertised unit price range, in the same integer unit as `budget_limit`. Absent — not zero — when no provider is known; a range of zero would read as 'free'."
+          description: "Range of the prices providers actually quoted for one unit of this capability, in the same integer unit as `budget_limit`. Each figure comes from a signed quote by the provider that named it, gathered by the same discovery probe that measures availability — so a provider that answered but named no price contributes to `providers_known` and not to this range. Absent — not zero — when no provider quoted; a range of zero would read as 'free'."
     CoordinationGetCapabilitiesResponse:
       type: "object"
       required:
@@ -2570,6 +2742,20 @@ components:
         poll_after_ms:
           type: "integer"
           description: "Suggested interval before polling again. 300 ms today."
+    CoordinationSvrpProof:
+      type: "object"
+      description: "SVRP-DID-002 §5 `Proof`. `Ed25519+ML-DSA-65` carries both signatures and both must verify."
+      required:
+        - "alg"
+        - "signature"
+      properties:
+        alg:
+          type: "string"
+        signature:
+          type: "string"
+    CoordinationSvrpDelegationGrant:
+      type: "object"
+      description: "SVRP-DID-002 §7 `DelegationGrant`, exactly as the delegator issued it."
     # <<< END generated coordination schemas
 
 security:

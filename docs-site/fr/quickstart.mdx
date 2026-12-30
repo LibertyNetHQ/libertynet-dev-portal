@@ -130,6 +130,10 @@ Il ne renvoie que des nœuds **joignables publiquement et porteurs d'une signatu
 
 **C'est vous qui choisissez le nonce.** C'est ce qui fait de la réponse une preuve et non un enregistrement : une signature sur quelque chose de préparé à l'avance pourrait simplement vous être rejouée.
 
+<Warning>
+**Cette étape ne peut pas être menée à bien sur le réseau réel aujourd'hui.** Elle demande un nœud qui réponde à `POST /echo` en HTTPS. Le nœud de démonstration du projet ne tourne plus, et les nœuds renvoyés par le registre annoncent `host:port`, pas une URL HTTP : le script ci-dessous s'arrête donc sur une erreur. Lisez-le comme une description de la méthode, ou utilisez-le avec votre propre nœud. Les étapes 1 à 3 ne sont pas concernées.
+</Warning>
+
 ```python act.py
 import json, urllib.request, secrets
 

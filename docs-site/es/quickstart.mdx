@@ -130,6 +130,10 @@ Devuelve solo nodos **accesibles públicamente y con firma de registro**. Hoy so
 
 **El nonce lo eliges tú.** Eso es lo que convierte la respuesta en una prueba y no en una grabación: una firma sobre algo preparado de antemano podría reproducirse tal cual.
 
+<Warning>
+**Hoy este paso no se puede completar en la red real.** Necesita un nodo que responda a `POST /echo` por HTTPS. El nodo de demostración del proyecto ya no está en marcha, y los nodos que devuelve el registro anuncian `host:port`, no una URL HTTP, así que el script de abajo termina con un error. Léelo como explicación del método o úsalo con un nodo tuyo. Los pasos 1–3 no cambian.
+</Warning>
+
 ```python act.py
 import json, urllib.request, secrets
 

@@ -130,6 +130,10 @@ Zurück kommen nur Knoten, die **öffentlich erreichbar sind und eine Registrier
 
 **Die Nonce bestimmst du.** Genau das macht die Antwort zu einem Beweis statt zu einer Aufzeichnung: eine Signatur über etwas vorbereitetes ließe sich einfach abspielen.
 
+<Warning>
+**Dieser Schritt lässt sich im echten Netz derzeit nicht abschließen.** Er braucht einen Knoten, der `POST /echo` über HTTPS beantwortet. Der Demo-Knoten des Projekts läuft nicht mehr, und die Knoten aus der Registry melden `host:port`, keine HTTP-URL. Das Skript unten endet deshalb mit einem Fehler. Lies es als Beschreibung der Methode oder nutze es mit einem eigenen Knoten. Die Schritte 1–3 sind nicht betroffen.
+</Warning>
+
 ```python act.py
 import json, urllib.request, secrets
 

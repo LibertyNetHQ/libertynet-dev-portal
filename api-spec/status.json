@@ -2,8 +2,8 @@
   "$comment": "Machine-readable capability matrix for the LibertyNet developer portal. SINGLE SOURCE OF TRUTH for every 'Implemented / Testing / Planned' badge rendered in the docs, the SDKs and the dashboard. Never hand-edit a badge in an .mdx file — edit this file and re-run `node tools/check-docs-drift.mjs`.",
   "spec": "LIBERTYNET-DEV-PORTAL-AIPM-001 §9",
   "generated_by": "human-authored, endpoint-probed",
-  "verified_at": "2026-08-14",
-  "verified_against": "https://registry.libertynet.ai (live probe) + https://libertynet.ai/demo-node (end-to-end loop) + https://libertynet.ai/coordination (gateway at libertynet-coordination f659fc1, redeployed 2026-08-14: a full Intent -> Proposal -> Commitment -> authorize -> Result -> Receipt run from an external client, twice consecutively; the read-path authorization control in both directions, plus its --expect-bypass positive control, which correctly FAILS against this deployment; and the contract-drift suite, where a 1.0.0-shaped Intent gets 400 schema_invalid naming the missing field while a deliberately corrupted signature still gets 401 signature_invalid) + https://libertynet.ai/compute (Compute App at libertynet-compute 61ed652, first deployed 2026-08-14; every endpoint in its group probed from outside the deployment host). See TEST-EVIDENCE.md.",
+  "verified_at": "2026-12-30",
+  "verified_against": "Re-probed 2026-12-30: every HTTP endpoint listed here was called without credentials at the base_url of its group (https://registry.libertynet.ai, https://coordination.libertynet.ai, https://compute.libertynet.ai), and the coordination and compute groups were compared with the /openapi.json each service serves. That shows the routes exist and enforce authentication; it is not a full signed run. The last full Intent -> Proposal -> Commitment -> authorize -> Result -> Receipt run on record is from 2026-08-14, before the coordination API moved to its own host. See TEST-EVIDENCE.md.",
   "levels": {
     "implemented": "Live on a public endpoint today. Anyone can call it right now and get a real answer.",
     "testing": "Code exists and its own test suite passes, but it is NOT reachable on a public endpoint yet.",
@@ -27,7 +27,7 @@
           "method": "GET",
           "path": "/nodes",
           "status": "implemented",
-          "note": "Full node table as JSON. Each record carries computed `reachability` (public|private|unroutable) and `signature_present`. Use `?callable=1` for only publicly-reachable, signed nodes — today that is 1 of 28."
+          "note": "Full node table as JSON. Each record carries computed `reachability` (public|private|unroutable) and `signature_present`. Use `?callable=1` for only publicly-reachable, signed nodes. The count changes by the hour, so ask rather than quote it. `endpoint` is usually a bare `host:port`, not an HTTP URL: publicly reachable does not mean it answers HTTP."
         },
         {
           "method": "GET",
@@ -57,7 +57,7 @@
           "method": "GET",
           "path": "/nodes?callable=1",
           "status": "implemented",
-          "note": "Only nodes that are publicly reachable AND carry a registration signature. The honest answer to \"who can I actually call\"."
+          "note": "Only nodes that are publicly reachable AND carry a registration signature. The addresses are what each node registered, mostly a bare `host:port` rather than an HTTP URL."
         }
       ]
     },
@@ -146,7 +146,7 @@
     {
       "id": "coordination",
       "title": "Coordination — ask the network to do work",
-      "base_url": "https://libertynet.ai/coordination",
+      "base_url": "https://coordination.libertynet.ai",
       "auth": "ed25519 signed envelope on every call, reads included; no API key, nothing issued",
       "note": "The Intent → Proposal → Commitment → authorize → Result → Receipt loop, served by ln-coordination-gateway in front of a coordination core and a real three-node provider fleet. Authentication is a signed envelope carried in `x-ln-signed-request` (or, for the four operations whose body is itself the envelope, the body). There is no anonymous read: `session_id` is derived from content a third party can compute, so an unauthenticated read path would hand any stranger another party's Result and Receipt. The full schemas are in the OpenAPI document; this table is the index.",
       "endpoints": [
@@ -172,6 +172,7 @@
           "method": "GET",
           "path": "/v1/capabilities",
           "status": "implemented",
+          "signed_read": true,
           "note": "What `capability_requirement.capability_type` may be set to. Guessing wrong used to fail later, at `get_proposal`, as \"no capability passed qualification\" — naming neither the field nor the mistake."
         },
         {
@@ -251,15 +252,36 @@
           "path": "/v1/runtimes",
           "status": "implemented",
           "note": "Register an executable runtime package. Same digest-covering signature as object upload."
+        },
+        {
+          "method": "GET",
+          "path": "/v1/earnings/mine",
+          "status": "implemented",
+          "signed_read": true,
+          "note": "The recorded contribution of the DID that signed the request, and the last refusal if there was one. An upper bound in test Credits: no monetary value, not redeemable. There is no DID parameter, so you can only read your own."
+        },
+        {
+          "method": "GET",
+          "path": "/v1/fuel/mine",
+          "status": "implemented",
+          "signed_read": true,
+          "note": "The Fuel recorded for the DID that signed the request. **Not a bill and not a balance**: Fuel is in shadow mode, nothing is charged, and the figure is a lower bound. A 500 means unknown, not zero."
+        }
+      ],
+      "internal_endpoints": [
+        {
+          "method": "GET",
+          "path": "/metrics",
+          "reason": "Meant to be internal, and **currently exposed**: on 2026-12-30 it answered 200 to anyone. That is an open finding, not a feature. Do not build on it; it is expected to go away."
         }
       ]
     },
     {
       "id": "compute",
       "title": "Compute App — the first application on the coordination API",
-      "base_url": "https://libertynet.ai/compute",
+      "base_url": "https://compute.libertynet.ai",
       "auth": "the caller's own ed25519 envelopes, forwarded unchanged; this service holds no key",
-      "note": "A working application, not a demo shim: it reaches the platform over `https://libertynet.ai/coordination` and no private path, so what works here is exactly what works for anyone else. It holds **no requester key** — every mutating call carries the browser's already-signed envelope verbatim, and reads carry the browser's signed read credentials in `x-lnc-read-credentials`. That is why a session belongs to the browser that opened it and this service cannot read it on your behalf. `GET /` is the six-page browser UI, which signs with WebCrypto and keeps the key in the tab's memory only — reloading the page is a new identity.",
+      "note": "A working application, not a demo shim: it reaches the platform over `https://coordination.libertynet.ai` and no private path, so what works here is exactly what works for anyone else. It holds **no requester key** — every mutating call carries the browser's already-signed envelope verbatim, and reads carry the browser's signed read credentials in `x-lnc-read-credentials`. That is why a session belongs to the browser that opened it and this service cannot read it on your behalf. `GET /` is the six-page browser UI, which signs with WebCrypto and keeps the key in the tab's memory only — reloading the page is a new identity.",
       "endpoints": [
         {
           "method": "GET",
@@ -289,7 +311,20 @@
           "method": "GET",
           "path": "/openapi.json",
           "status": "implemented",
-          "note": "This service's own contract — distinct from the platform's, which is at /coordination/openapi.json."
+          "note": "This service's own contract — distinct from the platform's, which is at https://coordination.libertynet.ai/openapi.json."
+        },
+        {
+          "method": "GET",
+          "path": "/docs",
+          "status": "implemented",
+          "note": "Human-readable page for the contract above."
+        },
+        {
+          "method": "GET",
+          "path": "/v1/capabilities",
+          "status": "implemented",
+          "signed_read": true,
+          "note": "The platform's capability list, forwarded. Needs the caller's signed read credential; 401 without one."
         },
         {
           "method": "GET",
@@ -374,7 +409,7 @@
         {
           "method": "GET",
           "path": "/metrics",
-          "reason": "Deliberately NOT on the public surface. lnc-server serves a Prometheus exposition on its own VPC-internal listener, and since 2026-08-17 the edge answers 404 for /metrics on every public host — an exposition names every route, every error code being produced and how often the limiter is firing, which is a free feedback channel for anyone probing the API. The LIO collector scrapes it over the VPC. Listed here so its absence is a decision on record rather than something a reader has to discover with curl."
+          "reason": "Meant to be internal, and **currently exposed**: on 2026-12-30 it answered 200 to anyone, although the edge had returned 404 for it since 2026-08-17. An exposition names every route, every error code being produced and how often the limiter is firing, which is a free feedback channel for anyone probing the API. That is an open finding, not a feature. Do not build on it; it is expected to go away."
         }
       ]
     },
@@ -491,32 +526,33 @@
     {
       "id": "demo",
       "title": "Canonical demo node",
-      "base_url": "https://libertynet.ai/demo-node",
+      "base_url": null,
+      "former_address": "libertynet.ai/demo-node",
       "auth": "none",
-      "note": "A real, publicly reachable LibertyNet node run by the project so the quickstart's discover -> verify -> act loop is true for people outside it. It registers, signs and heartbeats through the same public endpoints any node uses, and deliberately holds nothing of value.",
+      "note": "**Not running anywhere public.** It was served at `libertynet.ai/demo-node`; on 2026-12-30 that address answered 404 and the node was no longer in the registry. The source is in `demo-node/` in the repository and can be run locally. It has no automated test suite of its own; `testing` is used here for its other half, code with no public endpoint.",
       "endpoints": [
         {
           "method": "GET",
           "path": "/health",
-          "status": "implemented",
+          "status": "testing",
           "note": "Liveness, registration state, capabilities."
         },
         {
           "method": "GET",
           "path": "/identity",
-          "status": "implemented",
+          "status": "testing",
           "note": "DID, public key (base58 and hex), fingerprint."
         },
         {
           "method": "POST",
           "path": "/echo",
-          "status": "implemented",
+          "status": "testing",
           "note": "Signs a caller-supplied nonce, so the reply is proof of possession rather than a replayable recording."
         },
         {
           "method": "GET",
           "path": "/verify-instructions",
-          "status": "implemented",
+          "status": "testing",
           "note": "The three verification steps, as data."
         }
       ]

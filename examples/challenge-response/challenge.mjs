@@ -13,8 +13,9 @@
  *       nonce YOU just invented"           — only the key holder can do this
  *
  * Step 3 is the only one that proves anything, and the nonce is what makes it
- * work. This runs all three against the live demo node, then demonstrates that
- * a replayed signature fails the moment you change the nonce.
+ * work. This runs all three against a node that answers
+ * `POST /echo` (the project's demo node did; it is not running today), then
+ * demonstrates that a replayed signature fails the moment you change the nonce.
  */
 
 import { createPublicKey, verify as edVerify } from "node:crypto";

@@ -22,7 +22,7 @@ __all__ = [
 ]
 
 #: When the matrix was last verified against the live network.
-VERIFIED_AT = "2026-08-14"
+VERIFIED_AT = "2026-12-30"
 
 #: Every capability, nested by area.
 #:
@@ -72,6 +72,8 @@ CAPABILITIES = MappingProxyType({
         "POST /v1/objects": "implemented",
         "GET /v1/objects/{object_id}": "implemented",
         "POST /v1/runtimes": "implemented",
+        "GET /v1/earnings/mine": "implemented",
+        "GET /v1/fuel/mine": "implemented",
     }),
     "compute": MappingProxyType({
         "GET /": "implemented",
@@ -79,6 +81,8 @@ CAPABILITIES = MappingProxyType({
         "GET /readyz": "implemented",
         "GET /version": "implemented",
         "GET /openapi.json": "implemented",
+        "GET /docs": "implemented",
+        "GET /v1/capabilities": "implemented",
         "GET /v1/task-package": "implemented",
         "POST /v1/derive-core-intent": "implemented",
         "POST /v1/intents": "implemented",
@@ -115,10 +119,10 @@ CAPABILITIES = MappingProxyType({
         "GET /v1/dex/pools": "planned",
     }),
     "demo": MappingProxyType({
-        "GET /health": "implemented",
-        "GET /identity": "implemented",
-        "POST /echo": "implemented",
-        "GET /verify-instructions": "implemented",
+        "GET /health": "testing",
+        "GET /identity": "testing",
+        "POST /echo": "testing",
+        "GET /verify-instructions": "testing",
     }),
     "community": MappingProxyType({
         "LINK https://discord.gg/libertynet": "planned",
@@ -131,13 +135,13 @@ AREA_BASE_URLS = MappingProxyType({
     "discovery": "https://registry.libertynet.ai",
     "binding": "https://registry.libertynet.ai",
     "identity": "https://registry.libertynet.ai",
-    "coordination": "https://libertynet.ai/coordination",
-    "compute": "https://libertynet.ai/compute",
+    "coordination": "https://coordination.libertynet.ai",
+    "compute": "https://compute.libertynet.ai",
     "economics": "https://registry.libertynet.ai",
     "oracle": None,
     "wallet": None,
     "dex": None,
-    "demo": "https://libertynet.ai/demo-node",
+    "demo": None,
     "community": None,
 })
 

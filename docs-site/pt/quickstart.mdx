@@ -130,6 +130,10 @@ Retorna apenas nós **publicamente acessíveis e com assinatura de registro**. H
 
 **O nonce é você quem escolhe.** É isso que torna a resposta uma prova e não uma gravação: uma assinatura sobre algo preparado antes poderia simplesmente ser repetida para você.
 
+<Warning>
+**Hoje este passo não pode ser concluído na rede real.** Ele precisa de um nó que responda a `POST /echo` por HTTPS. O nó de demonstração do projeto não está mais em execução, e os nós que o registro retorna anunciam `host:port`, não uma URL HTTP, então o script abaixo termina com erro. Leia-o como explicação do método ou use-o com um nó seu. Os passos 1–3 não mudam.
+</Warning>
+
 ```python act.py
 import json, urllib.request, secrets
 
