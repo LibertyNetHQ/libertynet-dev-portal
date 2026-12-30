@@ -61,7 +61,7 @@ class Case(unittest.TestCase):
 
     def test_the_credential(self):
         self.refuses("HTTP 401", mc.list_exits, NET.platform, "wrong")
-        self.refuses("in the clear", mc.list_exits, "http://platform.example", "x")
+        self.refuses("in the clear", mc.list_exits, "http://localhost.example", "x")
 
     # --- who is at the other end ---
 
