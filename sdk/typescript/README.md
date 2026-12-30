@@ -37,6 +37,12 @@ or trading, and Credits are a test unit rather than money. See
 [capability status](https://docs.libertynet.ai/status) before writing code against
 anything.
 
+## Version 2 identities
+
+`did:svrp:2:<type>:<32hex>` DIDs (SVRP-DID-002) keep their name when the key changes.
+`createDid2Genesis` and `rotateDid2` make them; `verifyDid2Log` checks one. Signatures by hybrid and
+passkey keys are refused with `ERR_UNSUPPORTED`, not verified.
+
 ## Documentation
 
 - [Quickstart](https://docs.libertynet.ai/quickstart) — first verified call in ~15 seconds

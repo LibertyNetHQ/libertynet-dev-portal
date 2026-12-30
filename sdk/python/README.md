@@ -41,6 +41,12 @@ Most of LibertyNet's surface is **not built**: no wallet, transfer, swap, stakin
 trading, and Credits are a test unit rather than money. See
 [capability status](https://docs.libertynet.ai/status).
 
+## Version 2 identities
+
+`did:svrp:2:<type>:<32hex>` DIDs (SVRP-DID-002) keep their name when the key changes.
+`create_did2_genesis` and `rotate_did2` make them; `verify_did2_log` checks one. Signatures by hybrid
+and passkey keys are refused with `ERR_UNSUPPORTED`, not verified.
+
 ## Documentation
 
 - [Quickstart](https://docs.libertynet.ai/quickstart)

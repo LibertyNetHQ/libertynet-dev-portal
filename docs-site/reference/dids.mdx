@@ -37,6 +37,57 @@ A tagged 64-hex value (`did:svrp:n:df9d…`) is **not** a shape this protocol pr
 Reject it rather than guessing which half is meaningful.
 </Warning>
 
+## Version 2: identities that survive a key change
+
+```text
+did:svrp:2:<type>:<32 lowercase hex>
+```
+
+| Part | Values |
+|---|---|
+| `type` | `h` human · `a` agent · `d` device · `r` robot · `n` node · `s` service |
+| `32 hex` | the first 16 bytes of `SHA-256("SVRP-DID-002:GENESIS:" + canonical_json(genesis))` |
+
+The three forms above are hashes of one key, or the key itself. A version 2 DID is a hash of a
+**genesis document**, which names the active key, a recovery key and the *hash* of the next key.
+Each change of key is a signed event. The DID never changes.
+
+So `verifyIdBinding(did, key)` answers `false` for every version 2 DID: no single key can prove
+one. Verify the genesis document and its whole log of events instead.
+
+<CodeGroup>
+
+```typescript TypeScript
+import { parseDid2, verifyDid2Log } from "libertynet-sdk";
+
+parseDid2(did);                                          // { did, type, id } | null
+const state = await verifyDid2Log(did, genesis, events); // throws unless all of it holds
+state.active_key;                                        // the key that speaks for the DID now
+```
+
+```python Python
+from libertynet import parse_did2, verify_did2_log
+
+parse_did2(did)                                # ParsedDid2 | None
+state = verify_did2_log(did, genesis, events)  # raises unless all of it holds
+state.active_key                               # the key that speaks for the DID now
+```
+
+</CodeGroup>
+
+<Warning>
+A log with its last events cut off is still a valid log, with an older and perhaps stolen key at
+its end. Remember the highest `seq` and `head_hash` you have accepted for each DID, and pass them as
+the trusted head. A log that does not contain them is refused with `ERR_ROLLBACK`.
+</Warning>
+
+The SDKs verify `Ed25519` and `ES256` signatures. They refuse signatures by hybrid
+`Ed25519+ML-DSA-65` keys and by passkeys with `ERR_UNSUPPORTED`, and never accept half of a hybrid
+signature.
+
+To create and rotate an identity, see [TypeScript](/sdk/typescript#version-2-identities) and
+[Python](/sdk/python#version-2-identities).
+
 ## Public key encodings
 
 | Endpoint | Encoding | Example |
