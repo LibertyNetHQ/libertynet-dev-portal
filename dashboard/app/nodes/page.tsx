@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { docsUrl } from "../../lib/docs";
 import { fetchMyNodes, type BoundNode } from "../../lib/libertynet";
 import { useSession } from "../components/SessionProvider";
 
@@ -47,7 +48,7 @@ export default function MyNodes() {
             It happens in the Operator Console, not here — this dashboard deliberately does
             not reimplement the signing involved.
           </p>
-          <a className="btn" href="https://docs.libertynet.ai/concepts/binding">
+          <a className="btn" href={docsUrl("concepts/binding")}>
             How binding works
           </a>
         </div>

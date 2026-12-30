@@ -27,7 +27,7 @@ signing = ["cryptography>=42"]
 dev = ["pytest>=8", "cryptography>=42"]
 
 [project.urls]
-Documentation = "https://docs.libertynet.ai"
+Documentation = "https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/index.mdx"
 Source = "https://github.com/LibertyNetHQ/libertynet-dev-portal"
 
 [tool.setuptools.packages.find]

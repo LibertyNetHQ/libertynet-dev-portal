@@ -16,7 +16,15 @@ __all__ = [
     "TransportError",
 ]
 
-DOCS = "https://docs.libertynet.ai"
+#: Where the documentation is readable today: the page sources on GitHub.
+#: The only place this SDK names it — a move of the docs is a change here.
+DOCS = "https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site"
+
+
+def docs_url(page: str) -> str:
+    """Link to a documentation page: ``docs_url("reference/errors#no_session")``."""
+    slug, _, anchor = page.partition("#")
+    return f"{DOCS}/{slug}.mdx" + (f"#{anchor}" if anchor else "")
 
 
 class LibertyNetError(Exception):
@@ -27,7 +35,7 @@ class LibertyNetError(Exception):
         #: Stable machine-readable identifier. Branch on this, never on the text.
         self.code = code
         self.message = message
-        self.docs = docs or f"{DOCS}/reference/errors#{code.lower()}"
+        self.docs = docs or docs_url(f"reference/errors#{code.lower()}")
 
     def __str__(self) -> str:
         return f"[{self.code}] {self.message}\n  -> {self.docs}"
@@ -53,7 +61,7 @@ class IdentityError(LibertyNetError):
         super().__init__(
             "ID_BINDING_FAILED",
             f"{detail} (did: {did})",
-            f"{DOCS}/concepts/identity#id-binding",
+            docs_url("concepts/identity#the-verification-order"),
         )
         self.did = did
 
@@ -66,7 +74,7 @@ class NotYetWiredError(LibertyNetError):
     """
 
     def __init__(self, what: str, level: str, detail: str) -> None:
-        super().__init__("NOT_YET_WIRED", f"{what} is {level}: {detail}", f"{DOCS}/status")
+        super().__init__("NOT_YET_WIRED", f"{what} is {level}: {detail}", docs_url("status"))
         #: ``not_yet_wired``, ``planned`` or ``testing``.
         self.level = level
 
@@ -75,7 +83,7 @@ class TransportError(LibertyNetError):
     """The network call itself failed — DNS, TLS, timeout, offline."""
 
     def __init__(self, message: str, reason: object = None) -> None:
-        super().__init__("TRANSPORT_ERROR", message, f"{DOCS}/reference/errors#transport_error")
+        super().__init__("TRANSPORT_ERROR", message, docs_url("reference/errors#transport_error"))
         self.reason = reason
 
 
@@ -83,4 +91,4 @@ class AuthError(LibertyNetError):
     """You are not logged in, or your session has expired."""
 
     def __init__(self, code: str, message: str) -> None:
-        super().__init__(code, message, f"{DOCS}/guides/operator-login")
+        super().__init__(code, message, docs_url("guides/operator-login"))

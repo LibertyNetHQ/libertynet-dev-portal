@@ -1,6 +1,6 @@
 # libertynet-sdk
 
-TypeScript SDK for [LibertyNet](https://docs.libertynet.ai) — discovery, self-certifying
+TypeScript SDK for [LibertyNet](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/index.mdx) — discovery, self-certifying
 identity, operator login and node binding.
 
 Not published on npm. Build it from this repository:
@@ -34,13 +34,13 @@ await ln.operator.settledCredits();
 
 Most of LibertyNet's surface is **not built**: there is no wallet, transfer, swap, staking
 or trading, and Credits are a test unit rather than money. See
-[capability status](https://docs.libertynet.ai/status) before writing code against
+[capability status](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/status.mdx) before writing code against
 anything.
 
 ## Documentation
 
-- [Quickstart](https://docs.libertynet.ai/quickstart) — first verified call in ~15 seconds
-- [SDK reference](https://docs.libertynet.ai/sdk/typescript)
-- [Error dictionary](https://docs.libertynet.ai/reference/errors)
+- [Quickstart](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/quickstart.mdx) — first verified call in ~15 seconds
+- [SDK reference](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/sdk/typescript.mdx)
+- [Error dictionary](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/reference/errors.mdx)
 
 Apache-2.0

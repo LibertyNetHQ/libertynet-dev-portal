@@ -13,6 +13,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { docsUrl } from "../../lib/docs";
 import { fetchCredits, type CreditsBalance } from "../../lib/libertynet";
 import { useSession } from "../components/SessionProvider";
 
@@ -124,7 +125,7 @@ export default function Credits() {
       )}
 
       <p className="small muted">
-        <a href="https://docs.libertynet.ai/concepts/credits">What Credits are and are not →</a>
+        <a href={docsUrl("concepts/credits")}>What Credits are and are not →</a>
       </p>
     </>
   );

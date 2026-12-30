@@ -127,7 +127,7 @@ describe("search_docs", () => {
   test("returns excerpts and public URLs", async () => {
     const [first] = await searchDocs({ query: "credits" });
     assert.ok(first.excerpt.length > 0);
-    assert.match(first.url, /^https:\/\/docs\.libertynet\.ai\//);
+    assert.match(first.url, /^https:\/\/github\.com\/LibertyNetHQ\/libertynet-dev-portal\/blob\/main\/docs-site\//);
   });
 
   test("honours the limit", async () => {

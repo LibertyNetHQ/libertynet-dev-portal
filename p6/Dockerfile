@@ -39,8 +39,8 @@ RUN printf '%s\n' \
   '' \
   '  Nothing LibertyNet is installed. That is deliberate.' \
   '' \
-  '  Start at https://docs.libertynet.ai/quickstart and follow it exactly.' \
-  '  Do not look at the repository. If the docs do not tell you something,' \
+  '  Start at https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/quickstart.mdx and follow it exactly.' \
+  '  Do not look outside docs-site/. If the docs do not tell you something,' \
   '  that IS the finding — write it down rather than working it out.' \
   '' \
   '  Time each step:   node timer.mjs start "step 1"' \

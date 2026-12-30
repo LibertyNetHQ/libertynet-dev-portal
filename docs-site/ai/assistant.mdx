@@ -71,10 +71,14 @@ Four independent layers, and not one of them is a chat box.
   </Accordion>
 
   <Accordion title="Or just paste the context">
-    Use the **Copy for AI** button on any page, or take the whole corpus:
+    Use the **Copy for AI** button on any page, or build the whole corpus as one file
+    (the site that would serve it is not reachable right now):
 
     ```bash
-    curl -s https://docs.libertynet.ai/llms-full.txt
+    git clone https://github.com/LibertyNetHQ/libertynet-dev-portal
+    cd libertynet-dev-portal
+    node tools/bundle-mcp.mjs && node site/build.mjs
+    cat site/dist/llms-full.txt
     ```
 
     Works with any assistant, including ones with no tool access at all.
@@ -91,7 +95,7 @@ Four independent layers, and not one of them is a chat box.
     [error dictionary](/reference/errors):
 
     ```text
-    NotYetWiredError [NOT_YET_WIRED]: ... → https://docs.libertynet.ai/status
+    NotYetWiredError [NOT_YET_WIRED]: ... → https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/status.mdx
     ```
 
     That link is often all an assistant needs.

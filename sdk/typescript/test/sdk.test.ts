@@ -230,8 +230,8 @@ describe("honesty guarantees", () => {
       assert.fail("should have thrown");
     } catch (e) {
       assert.ok(e instanceof NotYetWiredError);
-      assert.match(e.docs, /^https:\/\/docs\.libertynet\.ai\//);
-      assert.match(String(e), /→ https:\/\/docs\.libertynet\.ai\//);
+      assert.match(e.docs, /^https:\/\/github\.com\/LibertyNetHQ\/libertynet-dev-portal\/blob\/main\/docs-site\//);
+      assert.match(String(e), /→ https:\/\/github\.com\/LibertyNetHQ\/libertynet-dev-portal\/blob\/main\/docs-site\//);
     }
   });
 });

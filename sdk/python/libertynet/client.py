@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterable
 
 from .did import assert_id_binding, fingerprint, verify_id_binding
-from .errors import AuthError, LibertyNetError, NotYetWiredError
+from .errors import AuthError, LibertyNetError, NotYetWiredError, docs_url
 from .http import DEFAULT_BASE_URL, Http
 from .models import (
     BindingRequest,
@@ -611,7 +611,7 @@ class Binding:
             "planned",
             "signing an AuthorizationCredential requires byte-exact canonicalisation that this "
             "SDK does not reimplement. Use the Operator Console. See "
-            "https://docs.libertynet.ai/concepts/binding#signing",
+            + docs_url("concepts/binding#signing-is-not-in-the-sdks-on-purpose"),
         )
 
 
@@ -683,7 +683,7 @@ class Oracle:
             "testing",
             "EvidenceOracle and PythPriceAdapter pass their tests but are not deployed to any "
             "public network, so there is no address to read. "
-            "https://docs.libertynet.ai/status#oracle",
+            + docs_url("status#oracle-"),
         )
 
     def report(self) -> None:

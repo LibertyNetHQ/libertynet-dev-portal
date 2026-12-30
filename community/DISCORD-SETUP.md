@@ -98,7 +98,7 @@ abandoned. Start with `#welcome`, `#rules`, `#announcements`, `#developers`, `#s
 
 **Verifying a node operator** is genuinely possible here, unlike most communities: ask them
 to sign a challenge with their operator device key, exactly as
-[operator login](https://docs.libertynet.ai/guides/operator-login) describes. A role granted
+[operator login](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/guides/operator-login.mdx) describes. A role granted
 on cryptographic proof rather than a claim is worth having.
 
 Do not build that as a bot before there are operators asking for it. Manual first.
