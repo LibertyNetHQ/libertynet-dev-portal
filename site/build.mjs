@@ -21,7 +21,7 @@
  */
 
 import { readFile, readdir, mkdir, writeFile, cp, rm } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 
@@ -33,7 +33,14 @@ const HERE = path.dirname(new URL(import.meta.url).pathname);
 const ROOT = path.resolve(HERE, "..");
 const DOCS = path.join(ROOT, "docs-site");
 const OUT = path.join(HERE, "dist");
-const SITE_URL = "https://docs.libertynet.ai";
+
+/**
+ * The address this build is made for. hosting.json also says whether it is served there
+ * today. Canonical links, the sitemap and llms.txt need the absolute address either way:
+ * the output is only ever published at that address.
+ */
+const HOSTING = JSON.parse(readFileSync(path.join(HERE, "hosting.json"), "utf8"));
+const SITE_URL = HOSTING.url;
 
 const warnings = [];
 

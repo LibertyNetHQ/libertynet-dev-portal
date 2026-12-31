@@ -108,8 +108,9 @@ node tools/check-examples.mjs
 - **The documentation is readable as source**, starting at
   [`docs-site/index.mdx`](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/index.mdx).
   The site itself, `docs.libertynet.ai`, is not reachable at the moment: the name has no DNS
-  record. `./site/deploy.sh` builds and ships it and then verifies the public URL with a real
-  browser, rolling back if the interactive checks fail.
+  record. `site/hosting.json` says so, and `./site/deploy.sh` refuses to run until it says
+  otherwise. When it runs, it builds and ships the site and then verifies the public URL with
+  a real browser, rolling back if the interactive checks fail.
 - **The MCP server is one file**, built with `node tools/bundle-mcp.mjs` and with no npm. See
   [the MCP page](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/ai/mcp.mdx).
 - **Release artifacts are cosign-signed** (keyless, Sigstore + GitHub OIDC). What that
