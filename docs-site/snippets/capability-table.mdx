@@ -2,19 +2,19 @@
 
 import { Status } from '/snippets/status.mdx';
 
-{/* Verified against the live network on 2026-08-14. */}
+{/* Verified against the live network on 2026-12-30. */}
 
 ### Node discovery
 
 | Endpoint | Status | Notes |
 |---|---|---|
 | `GET /health` | <Status level="implemented" /> | Registry liveness + registered node count. |
-| `GET /nodes` | <Status level="implemented" /> | Full node table as JSON. Each record carries computed `reachability` (public\|private\|unroutable) and `signature_present`. Use `?callable=1` for only publicly-reachable, signed nodes — today that is 1 of 28. |
+| `GET /nodes` | <Status level="implemented" /> | Full node table as JSON. Each record carries computed `reachability` (public\|private\|unroutable) and `signature_present`. Use `?callable=1` for only publicly-reachable, signed nodes. The count changes by the hour, so ask rather than quote it. `endpoint` is usually a bare `host:port`, not an HTTP URL: publicly reachable does not mean it answers HTTP. |
 | `GET /peers` | <Status level="implemented" /> | Plain-text peer list (did pubkey endpoint per line), for shell tooling. |
 | `GET /api/v1/peers` | <Status level="implemented" /> | Returns a JSON envelope with the peer list inside. Re-probed 2026-08-20: 13 entries with did / transport_id / direct_addrs / relay_urls / region / registered_at / last_heartbeat, while GET /peers returned 16 lines at the same moment. It was genuinely empty when probed 2026-08-13 and this entry said so; it has since been wired and the entry had not caught up. The two endpoints still differ: /peers is plain text for shell tooling, this one is JSON with more fields, and the counts need not match — they apply different freshness filters. |
 | `POST /api/v1/register` | <Status level="implemented" /> | A node announces itself. Signature verification is enforced in grace mode. |
 | `POST /api/v1/heartbeat` | <Status level="implemented" /> | A node refreshes last_seen. Drives the `online` flag. |
-| `GET /nodes?callable=1` | <Status level="implemented" /> | Only nodes that are publicly reachable AND carry a registration signature. The honest answer to "who can I actually call". |
+| `GET /nodes?callable=1` | <Status level="implemented" /> | Only nodes that are publicly reachable AND carry a registration signature. The addresses are what each node registered, mostly a bare `host:port` rather than an HTTP URL. |
 
 ### Node ↔ operator binding (double-signature)
 
@@ -60,10 +60,12 @@ The Intent → Proposal → Commitment → authorize → Result → Receipt loop
 | `POST /v1/objects` | <Status level="implemented" /> | Upload an input object. The signature covers the digest of the bytes, so a captured upload envelope cannot be reused to store something else under your name. |
 | `GET /v1/objects/{object_id}` | <Status level="implemented" /> | Download an object. Authenticated — an object id is derived from its content, so an unauthenticated read would serve any caller who could compute one. |
 | `POST /v1/runtimes` | <Status level="implemented" /> | Register an executable runtime package. Same digest-covering signature as object upload. |
+| `GET /v1/earnings/mine` | <Status level="implemented" /> | The recorded contribution of the DID that signed the request, and the last refusal if there was one. An upper bound in test Credits: no monetary value, not redeemable. There is no DID parameter, so you can only read your own. |
+| `GET /v1/fuel/mine` | <Status level="implemented" /> | The Fuel recorded for the DID that signed the request. **Not a bill and not a balance**: Fuel is in shadow mode, nothing is charged, and the figure is a lower bound. A 500 means unknown, not zero. |
 
 ### Compute App — the first application on the coordination API
 
-A working application, not a demo shim: it reaches the platform over `https://libertynet.ai/coordination` and no private path, so what works here is exactly what works for anyone else. It holds **no requester key** — every mutating call carries the browser's already-signed envelope verbatim, and reads carry the browser's signed read credentials in `x-lnc-read-credentials`. That is why a session belongs to the browser that opened it and this service cannot read it on your behalf. `GET /` is the six-page browser UI, which signs with WebCrypto and keeps the key in the tab's memory only — reloading the page is a new identity.
+A working application, not a demo shim: it reaches the platform over `https://coordination.libertynet.ai` and no private path, so what works here is exactly what works for anyone else. It holds **no requester key** — every mutating call carries the browser's already-signed envelope verbatim, and reads carry the browser's signed read credentials in `x-lnc-read-credentials`. That is why a session belongs to the browser that opened it and this service cannot read it on your behalf. `GET /` is the six-page browser UI, which signs with WebCrypto and keeps the key in the tab's memory only — reloading the page is a new identity.
 
 | Endpoint | Status | Notes |
 |---|---|---|
@@ -71,7 +73,9 @@ A working application, not a demo shim: it reaches the platform over `https://li
 | `GET /healthz` | <Status level="implemented" /> | Liveness. |
 | `GET /readyz` | <Status level="implemented" /> | Readiness, plus the platform gateway URL and contract version this build talks. |
 | `GET /version` | <Status level="implemented" /> | Service name, build version and the configured gateway. |
-| `GET /openapi.json` | <Status level="implemented" /> | This service's own contract — distinct from the platform's, which is at /coordination/openapi.json. |
+| `GET /openapi.json` | <Status level="implemented" /> | This service's own contract — distinct from the platform's, which is at https://coordination.libertynet.ai/openapi.json. |
+| `GET /docs` | <Status level="implemented" /> | Human-readable page for the contract above. |
+| `GET /v1/capabilities` | <Status level="implemented" /> | The platform's capability list, forwarded. Needs the caller's signed read credential; 401 without one. |
 | `GET /v1/task-package` | <Status level="implemented" /> | The WebAssembly task guest the browser registers before it can submit. A browser has no filesystem, so it fetches the bytes here and registers them with the platform itself. |
 | `POST /v1/derive-core-intent` | <Status level="implemented" /> | Turns a plain compute request into the exact platform Intent to sign, including the derived `intent_id`. Unsigned: it computes, it does not act. |
 | `POST /v1/intents` | <Status level="implemented" /> | Forwards the caller's signed `submit_intent` envelope to the platform unchanged. |
@@ -121,14 +125,14 @@ A working application, not a demo shim: it reaches the platform over `https://li
 
 ### Canonical demo node
 
-A real, publicly reachable LibertyNet node run by the project so the quickstart's discover -> verify -> act loop is true for people outside it. It registers, signs and heartbeats through the same public endpoints any node uses, and deliberately holds nothing of value.
+**Not running anywhere public.** It was served at `libertynet.ai/demo-node`; on 2026-12-30 that address answered 404 and the node was no longer in the registry. The source is in `demo-node/` in the repository and can be run locally. It has no automated test suite of its own; `testing` is used here for its other half, code with no public endpoint.
 
 | Endpoint | Status | Notes |
 |---|---|---|
-| `GET /health` | <Status level="implemented" /> | Liveness, registration state, capabilities. |
-| `GET /identity` | <Status level="implemented" /> | DID, public key (base58 and hex), fingerprint. |
-| `POST /echo` | <Status level="implemented" /> | Signs a caller-supplied nonce, so the reply is proof of possession rather than a replayable recording. |
-| `GET /verify-instructions` | <Status level="implemented" /> | The three verification steps, as data. |
+| `GET /health` | <Status level="testing" /> | Liveness, registration state, capabilities. |
+| `GET /identity` | <Status level="testing" /> | DID, public key (base58 and hex), fingerprint. |
+| `POST /echo` | <Status level="testing" /> | Signs a caller-supplied nonce, so the reply is proof of possession rather than a replayable recording. |
+| `GET /verify-instructions` | <Status level="testing" /> | The three verification steps, as data. |
 
 ### Community
 

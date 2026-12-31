@@ -294,7 +294,7 @@ describe("generated code safety", () => {
     for (const type of ["solver", "service"]) {
       const { files } = plan({ name: "p", type });
       const all = files["src/index.mjs"] + files["README.md"];
-      assert.match(all, /docs\.libertynet\.ai\/(status|guides)/, `${type} should link out`);
+      assert.match(all, /libertynet-dev-portal\/blob\/main\/docs-site\/(status|guides)/, `${type} should link out`);
     }
   });
 

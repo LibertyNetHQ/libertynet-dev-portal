@@ -123,7 +123,7 @@ describe("assertIdBinding", () => {
       assert.ok(e instanceof IdentityError);
       assert.equal(e.did, SHORT.did);
       assert.equal(e.code, "ID_BINDING_FAILED");
-      assert.match(e.docs, /^https:\/\/docs\.libertynet\.ai\//);
+      assert.match(e.docs, /^https:\/\/github\.com\/LibertyNetHQ\/libertynet-dev-portal\/blob\/main\/docs-site\//);
     }
   });
 });

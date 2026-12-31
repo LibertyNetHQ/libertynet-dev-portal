@@ -1,6 +1,6 @@
 /** Wire types. These mirror `api-spec/libertynet-v1.yaml` exactly. */
 
-/** Publication status of a capability. See {@link https://docs.libertynet.ai/status}. */
+/** Publication status of a capability. See {@link https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/status.mdx}. */
 export type CapabilityStatus = "implemented" | "not_yet_wired" | "testing" | "planned";
 
 /** A node as the registry stores it. */

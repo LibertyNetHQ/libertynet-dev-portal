@@ -31,8 +31,14 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { contractUrlFor, isClickable, isOpenApi, isUnhostedDeclaration } from "./link-rules.mjs";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OFFLINE = process.argv.includes("--offline");
+
+const HOSTING_FILE = "site/hosting.json";
+const hosting = JSON.parse(await readFile(path.join(ROOT, HOSTING_FILE), "utf8"));
+const { groups } = JSON.parse(await readFile(path.join(ROOT, "api-spec/status.json"), "utf8"));
 
 const failures = [];
 const notes = [];
@@ -80,14 +86,12 @@ const TOLERATED = [
  */
 const API_HOSTS = [
   /^https:\/\/registry\.libertynet\.ai\//,
-  // The demo node's /echo is POST-only; a GET is correctly a 404.
-  /^https:\/\/libertynet\.ai\/demo-node\//,
   // Every coordination operation under /v1 is authenticated, reads included, so an anonymous
   // GET is a 401 by design. Treating that as a broken link would mean the check got greener
   // the day the read path stopped requiring credentials — the reverse of what it is for.
-  // The base URL itself is deliberately NOT skipped: it serves the contract, and a developer
-  // who pastes it should land somewhere, so it stays a link this check can hold to account.
-  /^https:\/\/libertynet\.ai\/coordination\/v1\//,
+  // The base URL itself is deliberately NOT skipped. Its root answers 404, so it is tested at
+  // the contract it documents, and where a reader can click it, as written (link-rules.mjs).
+  /^https:\/\/coordination\.libertynet\.ai\/v1\//,
 ];
 
 /**
@@ -162,6 +166,7 @@ async function walk(dir, out = []) {
 
 const files = await walk(ROOT);
 const links = new Map(); // url → [where]
+const clickable = new Set(); // urls a reader can click in at least one place
 
 for (const file of files) {
   const text = await readFile(file, "utf8").catch(() => "");
@@ -193,6 +198,7 @@ for (const file of files) {
     if (/example\.(com|org)|\.test(\/|$)|YOUR|<[^>]*>|\$\{|\$\w|\*/.test(url)) continue;
     if (!links.has(url)) links.set(url, []);
     if (!links.get(url).includes(rel)) links.get(url).push(rel);
+    if (isClickable(text, m.index)) clickable.add(url);
   }
 
   for (const rule of FORBIDDEN) {
@@ -208,14 +214,14 @@ notes.push(`${links.size} distinct link(s) across ${files.length} scanned files`
 // ---------------------------------------------------------------------------
 
 /** Four attempts with backoff. A blip is not a verdict; a 404 is. */
-async function probe(url) {
+async function probe(url, { contract = false } = {}) {
   let lastError;
 
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       // No credentials of any kind. That is the entire point.
       let res = await fetch(url, {
-        method: "HEAD",
+        method: contract ? "GET" : "HEAD",
         redirect: "follow",
         headers: { "User-Agent": "libertynet-docs-link-check" },
         signal: AbortSignal.timeout(20_000),
@@ -228,6 +234,10 @@ async function probe(url) {
           headers: { "User-Agent": "libertynet-docs-link-check" },
           signal: AbortSignal.timeout(20_000),
         });
+      }
+
+      if (contract && res.ok && !isOpenApi(await res.text())) {
+        return { status: res.status, ok: false, notContract: true };
       }
 
       return { status: res.status, ok: res.ok };
@@ -259,7 +269,23 @@ if (!OFFLINE) {
   for (let i = 0; i < urls.length; i += 5) {
     await Promise.all(
       urls.slice(i, i + 5).map(async (url) => {
-        const result = await probe(url);
+        // Declared as not hosted, so the claim to check is that it does not answer.
+        if (isUnhostedDeclaration(url, links.get(url), hosting, HOSTING_FILE)) {
+          if ((await probe(url)).ok) {
+            failures.push({
+              where: HOSTING_FILE,
+              url,
+              why: "declared as not hosted, but it answers. Set `hosted` to true.",
+            });
+          } else {
+            notes.push(`${url} is declared as not hosted, and it does not answer`);
+          }
+          return;
+        }
+
+        const contractUrl = contractUrlFor(url, groups, { clickable: clickable.has(url) });
+        const result = await probe(contractUrl ?? url, { contract: contractUrl !== null });
+        if (contractUrl) notes.push(`${url} tested at ${contractUrl}`);
         const excuse = TOLERATED.find((t) => t.pattern.test(url));
 
         if (result.ok) {
@@ -285,9 +311,10 @@ if (!OFFLINE) {
 
         failures.push({
           where: links.get(url).join(", "),
-          url,
-          why:
-            result.status === 404
+          url: contractUrl ?? url,
+          why: result.notContract
+            ? "answered 200 with something that is not an OpenAPI document"
+            : result.status === 404
               ? "HTTP 404 for an anonymous reader. On GitHub this is also what a " +
                 "private repository returns, so check visibility before assuming a typo."
               : `HTTP ${result.status} for an anonymous reader`,

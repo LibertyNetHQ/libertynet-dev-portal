@@ -37,7 +37,7 @@ curl -s https://registry.libertynet.ai/health
 
 List all registered nodes
 
-Full node table as JSON. Each record carries computed `reachability` (public|private|unroutable) and `signature_present`. Use `?callable=1` for only publicly-reachable, signed nodes — today that is 1 of 28.
+Full node table as JSON. Each record carries computed `reachability` (public|private|unroutable) and `signature_present`. Use `?callable=1` for only publicly-reachable, signed nodes. The count changes by the hour, so ask rather than quote it. `endpoint` is usually a bare `host:port`, not an HTTP URL: publicly reachable does not mean it answers HTTP.
 
 ```bash
 curl -s https://registry.libertynet.ai/nodes
@@ -77,7 +77,7 @@ A node refreshes last_seen. Drives the `online` flag.
 
 ### `GET /nodes?callable=1` <Status level="implemented" />
 
-Only nodes that are publicly reachable AND carry a registration signature. The honest answer to "who can I actually call".
+Only nodes that are publicly reachable AND carry a registration signature. The addresses are what each node registered, mostly a bare `host:port` rather than an HTTP URL.
 
 ```bash
 curl -s https://registry.libertynet.ai/nodes?callable=1
@@ -166,7 +166,7 @@ curl -s https://registry.libertynet.ai/v1/operator/me/nodes
 
 ## Coordination — ask the network to do work
 
-**Base URL** `https://libertynet.ai/coordination` · **Auth** ed25519 signed envelope on every call, reads included; no API key, nothing issued
+**Base URL** `https://coordination.libertynet.ai` · **Auth** ed25519 signed envelope on every call, reads included; no API key, nothing issued
 
 ### `GET /healthz` <Status level="implemented" />
 
@@ -175,7 +175,7 @@ Liveness probe
 Gateway liveness. Unauthenticated on purpose, and rate limited by address like everything else.
 
 ```bash
-curl -s https://libertynet.ai/coordination/healthz
+curl -s https://coordination.libertynet.ai/healthz
 ```
 
 ### `GET /version` <Status level="implemented" />
@@ -185,7 +185,7 @@ Contract and build version
 The contract version the gateway enforces and its own build version. Check this before blaming a signature: a client built against a different contract major fails as `signature_invalid`, which does not mention versions at all.
 
 ```bash
-curl -s https://libertynet.ai/coordination/version
+curl -s https://coordination.libertynet.ai/version
 ```
 
 ### `GET /openapi.json` <Status level="implemented" />
@@ -195,7 +195,7 @@ This document
 The authoritative coordination contract, served by the process that enforces it. `api-spec/libertynet-v1.yaml` is generated from this, not the other way round.
 
 ```bash
-curl -s https://libertynet.ai/coordination/openapi.json
+curl -s https://coordination.libertynet.ai/openapi.json
 ```
 
 ### `GET /v1/capabilities` <Status level="implemented" />
@@ -203,10 +203,6 @@ curl -s https://libertynet.ai/coordination/openapi.json
 Capability catalogue
 
 What `capability_requirement.capability_type` may be set to. Guessing wrong used to fail later, at `get_proposal`, as "no capability passed qualification" — naming neither the field nor the mistake.
-
-```bash
-curl -s https://libertynet.ai/coordination/v1/capabilities
-```
 
 ### `POST /v1/intents` <Status level="implemented" />
 
@@ -286,17 +282,33 @@ Register an executable runtime package
 
 Register an executable runtime package. Same digest-covering signature as object upload.
 
+### `GET /v1/earnings/mine` <Status level="implemented" />
+
+Your own earnings
+
+The recorded contribution of the DID that signed the request, and the last refusal if there was one. An upper bound in test Credits: no monetary value, not redeemable. There is no DID parameter, so you can only read your own.
+
+### `GET /v1/fuel/mine` <Status level="implemented" />
+
+Your own Fuel consumption
+
+The Fuel recorded for the DID that signed the request. **Not a bill and not a balance**: Fuel is in shadow mode, nothing is charged, and the figure is a lower bound. A 500 means unknown, not zero.
+
+### `GET /metrics` — internal, not part of the public API
+
+Meant to be internal, and **currently exposed**: on 2026-12-30 it answered 200 to anyone. That is an open finding, not a feature. Do not build on it; it is expected to go away.
+
 
 ## Compute App — the first application on the coordination API
 
-**Base URL** `https://libertynet.ai/compute` · **Auth** the caller's own ed25519 envelopes, forwarded unchanged; this service holds no key
+**Base URL** `https://compute.libertynet.ai` · **Auth** the caller's own ed25519 envelopes, forwarded unchanged; this service holds no key
 
 ### `GET /` <Status level="implemented" />
 
 The browser UI. Submit -> Proposal -> Commitment -> Session -> Result -> Receipt, client-side hash routing.
 
 ```bash
-curl -s https://libertynet.ai/compute/
+curl -s https://compute.libertynet.ai/
 ```
 
 ### `GET /healthz` <Status level="implemented" />
@@ -306,7 +318,7 @@ Liveness probe
 Liveness.
 
 ```bash
-curl -s https://libertynet.ai/compute/healthz
+curl -s https://compute.libertynet.ai/healthz
 ```
 
 ### `GET /readyz` <Status level="implemented" />
@@ -314,7 +326,7 @@ curl -s https://libertynet.ai/compute/healthz
 Readiness, plus the platform gateway URL and contract version this build talks.
 
 ```bash
-curl -s https://libertynet.ai/compute/readyz
+curl -s https://compute.libertynet.ai/readyz
 ```
 
 ### `GET /version` <Status level="implemented" />
@@ -324,25 +336,39 @@ Contract and build version
 Service name, build version and the configured gateway.
 
 ```bash
-curl -s https://libertynet.ai/compute/version
+curl -s https://compute.libertynet.ai/version
 ```
 
 ### `GET /openapi.json` <Status level="implemented" />
 
 This document
 
-This service's own contract — distinct from the platform's, which is at /coordination/openapi.json.
+This service's own contract — distinct from the platform's, which is at https://coordination.libertynet.ai/openapi.json.
 
 ```bash
-curl -s https://libertynet.ai/compute/openapi.json
+curl -s https://compute.libertynet.ai/openapi.json
 ```
+
+### `GET /docs` <Status level="implemented" />
+
+Human-readable page for the contract above.
+
+```bash
+curl -s https://compute.libertynet.ai/docs
+```
+
+### `GET /v1/capabilities` <Status level="implemented" />
+
+Capability catalogue
+
+The platform's capability list, forwarded. Needs the caller's signed read credential; 401 without one.
 
 ### `GET /v1/task-package` <Status level="implemented" />
 
 The WebAssembly task guest the browser registers before it can submit. A browser has no filesystem, so it fetches the bytes here and registers them with the platform itself.
 
 ```bash
-curl -s https://libertynet.ai/compute/v1/task-package
+curl -s https://compute.libertynet.ai/v1/task-package
 ```
 
 ### `POST /v1/derive-core-intent` <Status level="implemented" />
@@ -415,9 +441,9 @@ Register an executable runtime package
 
 Registers a runtime package, forwarding the caller's signed envelope.
 
-### `GET /metrics` — not on the public surface
+### `GET /metrics` — internal, not part of the public API
 
-Deliberately NOT on the public surface. lnc-server serves a Prometheus exposition on its own VPC-internal listener, and since 2026-08-17 the edge answers 404 for /metrics on every public host — an exposition names every route, every error code being produced and how often the limiter is firing, which is a free feedback channel for anyone probing the API. The LIO collector scrapes it over the VPC. Listed here so its absence is a decision on record rather than something a reader has to discover with curl.
+Meant to be internal, and **currently exposed**: on 2026-12-30 it answered 200 to anyone, although the edge had returned 404 for it since 2026-08-17. An exposition names every route, every error code being produced and how often the limiter is firing, which is a free feedback channel for anyone probing the API. That is an open finding, not a feature. Do not build on it; it is expected to go away.
 
 
 ## Credits & contribution evidence
@@ -439,7 +465,7 @@ Live, returns count 0 and "source": "not_yet_wired". The read-only Evidence sour
 
 ## Oracle (on-chain)
 
-**Base URL** `https://registry.libertynet.ai` · **Auth** on-chain (EIP-712 reporter signatures)
+**Base URL** none — not on a public endpoint · **Auth** on-chain (EIP-712 reporter signatures)
 
 ### `CONTRACT EvidenceOracle.submitEvidence` <Status level="testing" />
 
@@ -460,7 +486,7 @@ Reporter submission over HTTP is not built. Reporters sign on-chain today.
 
 ## Agent wallet
 
-**Base URL** `https://registry.libertynet.ai` · **Auth** n/a
+**Base URL** none — not on a public endpoint · **Auth** n/a
 
 ### `POST /v1/wallet/create` <Status level="planned" />
 
@@ -477,7 +503,7 @@ Not built. Value transfer is out of Genesis scope.
 
 ## Intent trading / DEX
 
-**Base URL** `https://registry.libertynet.ai` · **Auth** n/a
+**Base URL** none — not on a public endpoint · **Auth** n/a
 
 ### `POST /v1/dex/intent` <Status level="planned" />
 
@@ -498,37 +524,25 @@ Not built.
 
 ## Canonical demo node
 
-**Base URL** `https://libertynet.ai/demo-node` · **Auth** none
+**Base URL** none — not on a public endpoint · **Auth** none
 
-### `GET /health` <Status level="implemented" />
+### `GET /health` <Status level="testing" />
 
 Registry liveness
 
 Liveness, registration state, capabilities.
 
-```bash
-curl -s https://libertynet.ai/demo-node/health
-```
-
-### `GET /identity` <Status level="implemented" />
+### `GET /identity` <Status level="testing" />
 
 DID, public key (base58 and hex), fingerprint.
 
-```bash
-curl -s https://libertynet.ai/demo-node/identity
-```
-
-### `POST /echo` <Status level="implemented" />
+### `POST /echo` <Status level="testing" />
 
 Signs a caller-supplied nonce, so the reply is proof of possession rather than a replayable recording.
 
-### `GET /verify-instructions` <Status level="implemented" />
+### `GET /verify-instructions` <Status level="testing" />
 
 The three verification steps, as data.
-
-```bash
-curl -s https://libertynet.ai/demo-node/verify-instructions
-```
 
 ## Machine-readable
 

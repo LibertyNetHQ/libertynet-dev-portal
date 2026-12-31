@@ -17,8 +17,8 @@ it, and examples rot silently because nobody re-runs the ones they are not curre
 |---|---|---|
 | [`verify-network`](verify-network) | Check the whole network's identity claims with SHA-256 and nothing else | yes |
 | [`callable-nodes`](callable-nodes) | A directory of addresses is not a directory of *reachable* addresses | yes |
-| [`full-loop`](full-loop) | discover → verify → act, end to end, from any machine | yes |
-| [`challenge-response`](challenge-response) | Identity ≠ authentication. Why a replayed signature is worthless | yes |
+| [`full-loop`](full-loop) | discover → verify → act, end to end. **Cannot complete today**, see below | yes |
+| [`challenge-response`](challenge-response) | Identity ≠ authentication. Why a replayed signature is worthless. **Cannot complete today**, see below | yes |
 | [`did-toolkit`](did-toolkit) | Every question about an identity is arithmetic you can do offline | **no** |
 | [`health-check`](health-check) | Exit codes a monitoring agent can act on | yes |
 | [`registry-watch`](registry-watch) | The registry has no history — change detection is yours to build | yes |
@@ -26,6 +26,11 @@ it, and examples rot silently because nobody re-runs the ones they are not curre
 | [`capability-monitor`](capability-monitor) | "Can anyone do X right now?" beats "how many nodes exist?" | yes |
 | [`mcp-client`](mcp-client) | The AI layer is ordinary software you can script and test | yes |
 | [`describe-to-agent`](describe-to-agent) | A generator grounded in the matrix builds what exists and refuses what does not | yes |
+
+**`full-loop` and `challenge-response` fail today.** Both call a node that answers
+`POST /echo` over HTTPS. The project's demo node did, and it is no longer running; no
+registered node advertises an HTTPS address. They stay in the runner, so it reports them as
+failing rather than hiding it.
 
 ## The assertions worth having
 
@@ -79,4 +84,4 @@ The bar: **it must run, it must be honest, and it must teach one thing well.**
 3. `node examples/run-all.mjs your-example`
 4. `node tools/check-examples.mjs`
 
-See [contributing](https://docs.libertynet.ai/contributing).
+See [contributing](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/contributing.mdx).

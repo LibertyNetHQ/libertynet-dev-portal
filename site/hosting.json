@@ -1,0 +1,6 @@
+{
+  "url": "https://docs.libertynet.ai",
+  "hosted": false,
+  "checked": "2026-12-31",
+  "reason": "The name has no DNS record. Until it does, links for readers go to docs-site/ on GitHub. Set hosted to true once the name resolves to the server."
+}

@@ -227,6 +227,10 @@ curl -s 'https://registry.libertynet.ai/nodes?callable=1'
 
 **nonce 由你来定。** 这正是让回应成为「证明」而不是「录音」的关键：对早就准备好的内容的签名，可以直接重放给你。
 
+<Warning>
+**这一步目前无法在真实网络上完成。** 它需要一个通过 HTTPS 响应 `POST /echo` 的节点。项目的演示节点已停止运行；注册表返回的节点登记的是 `host:port`，不是 HTTP 地址，所以下面的脚本会报错。请把它当作方法说明来读，或对你自己运行的节点使用。第 1–3 步不受影响。
+</Warning>
+
 ```python act.py
 import json, urllib.request, secrets
 

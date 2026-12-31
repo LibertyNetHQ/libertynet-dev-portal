@@ -15,6 +15,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { AGENT_TYPES, CAPABILITIES } from "./src/templates.mjs";
+import { docsUrl } from "./src/docs.mjs";
 import { interpret } from "./src/describe.mjs";
 import {
   UsageError,
@@ -123,7 +124,7 @@ function reportInterpretation(read) {
     process.stderr.write(
       `  ${dim("What does exist: discovery, identity verification, binding and proof.")}\n` +
         `  ${dim("Try describing what you want to observe or offer instead, or see")}\n` +
-        `  ${dim("https://docs.libertynet.ai/api-reference for the whole surface.")}\n\n`,
+        `  ${dim(`${docsUrl("api-reference")} for the whole surface.`)}\n\n`,
     );
     return false;
   }
@@ -205,15 +206,15 @@ function report(ctx, written, elapsed) {
     process.stdout.write(
       `\n${warn("The intent system is not built yet — fetchIntents() and submitSolution() throw on purpose.")}\n`,
     );
-    process.stdout.write(`${dim("  priceIntent() is pure and testable today. https://docs.libertynet.ai/status")}\n`);
+    process.stdout.write(`${dim(`  priceIntent() is pure and testable today. ${docsUrl("status")}`)}\n`);
   } else if (ctx.type === "service") {
     process.stdout.write(
       `\n${warn("Runs locally today. Being discoverable on the network needs the ln-node daemon.")}\n`,
     );
-    process.stdout.write(`${dim("  https://docs.libertynet.ai/guides/service-agent")}\n`);
+    process.stdout.write(`${dim(`  ${docsUrl("guides/service-agent")}`)}\n`);
   }
 
-  process.stdout.write(`\n${dim("Docs: https://docs.libertynet.ai/quickstart")}\n\n`);
+  process.stdout.write(`\n${dim(`Docs: ${docsUrl("quickstart")}`)}\n\n`);
 }
 
 // ----------------------------------------------------------------------- run

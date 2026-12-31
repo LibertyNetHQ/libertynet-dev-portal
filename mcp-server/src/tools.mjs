@@ -30,6 +30,10 @@ const STATUS_FILE = process.env.LN_STATUS_FILE || path.resolve(HERE, "../../api-
 // docs
 // ---------------------------------------------------------------------------
 
+/** Where a reader can open a page today: its source on GitHub. */
+const DOCS_URL = "https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site";
+const docsUrl = (slug) => `${DOCS_URL}/${slug}.mdx`;
+
 /** Recursively collect .mdx pages, skipping build output and dependencies. */
 async function collectPages(dir, base = dir, out = []) {
   let entries;
@@ -174,7 +178,7 @@ export async function searchDocs({ query, limit = 5, locale = "en" }) {
     slug: page.slug,
     title: page.title,
     description: page.description,
-    url: `https://docs.libertynet.ai/${page.slug}`,
+    url: docsUrl(page.slug),
     score,
     excerpt: excerptFor(page.body, terms),
   }));
@@ -219,7 +223,7 @@ export async function getPage({ slug }) {
     slug: page.slug,
     title: page.title,
     description: page.description,
-    url: `https://docs.libertynet.ai/${page.slug}`,
+    url: docsUrl(page.slug),
     content: page.body,
   };
 }

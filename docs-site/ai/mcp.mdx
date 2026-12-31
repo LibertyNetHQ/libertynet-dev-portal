@@ -22,13 +22,15 @@ mistakes rather than around exposing an API.
 
 ## Install
 
-One file, **zero dependencies**, no clone and no package manager. Node 20+ is the
-only requirement.
+One file, **zero dependencies**, no package manager. Node 20+ and git are the only
+requirements. The site that offered the file as a download is not reachable right now, so
+build it from the repository:
 
 ```bash
-mkdir -p ~/.libertynet && \
-  curl -fsSL https://docs.libertynet.ai/mcp/libertynet-mcp.mjs \
-    -o ~/.libertynet/libertynet-mcp.mjs
+git clone https://github.com/LibertyNetHQ/libertynet-dev-portal
+cd libertynet-dev-portal
+node tools/bundle-mcp.mjs
+mkdir -p ~/.libertynet && cp site/public/mcp/libertynet-mcp.mjs ~/.libertynet/
 ```
 
 Then point your client at it.
@@ -99,11 +101,11 @@ Then point your client at it.
 <Note>
 **What is in the file.** The documentation is a snapshot taken when the bundle was
 built. The capability matrix is not: `libertynet_capability_status` fetches the
-live `status.json` on first use and only falls back to the snapshot if it cannot
-reach this site — and when it falls back it says so in `matrix_source`. A stale
+current `status.json` from the repository on first use and only falls back to the
+snapshot if it cannot reach it — and when it falls back it says so in `matrix_source`. A stale
 answer about what works is the one error this project will not ship silently.
 
-Re-download the file to refresh the documentation snapshot.
+Pull and rebuild the file to refresh the documentation snapshot.
 </Note>
 
 <Note>

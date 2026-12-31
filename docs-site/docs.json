@@ -12,7 +12,7 @@
   "logo": {
     "light": "/logo/livingmark-light.svg",
     "dark": "/logo/livingmark-dark.svg",
-    "href": "https://docs.libertynet.ai"
+    "href": "/"
   },
   "appearance": {
     "default": "dark",
@@ -144,7 +144,7 @@
     "links": [
       {
         "label": "Status",
-        "href": "https://docs.libertynet.ai/status"
+        "href": "/status"
       },
       {
         "label": "GitHub",
@@ -154,7 +154,7 @@
     "primary": {
       "type": "button",
       "label": "Quickstart",
-      "href": "https://docs.libertynet.ai/quickstart"
+      "href": "/quickstart"
     }
   },
   "footer": {
@@ -167,19 +167,19 @@
         "items": [
           {
             "label": "Quickstart",
-            "href": "https://docs.libertynet.ai/quickstart"
+            "href": "/quickstart"
           },
           {
             "label": "API reference",
-            "href": "https://docs.libertynet.ai/api-reference"
+            "href": "/api-reference"
           },
           {
             "label": "Capability status",
-            "href": "https://docs.libertynet.ai/status"
+            "href": "/status"
           },
           {
             "label": "Error dictionary",
-            "href": "https://docs.libertynet.ai/reference/errors"
+            "href": "/reference/errors"
           }
         ]
       },
@@ -192,11 +192,11 @@
           },
           {
             "label": "Showcase",
-            "href": "https://docs.libertynet.ai/community#showcase"
+            "href": "/community#showcase"
           },
           {
             "label": "Contributing",
-            "href": "https://docs.libertynet.ai/contributing"
+            "href": "/contributing"
           }
         ]
       }

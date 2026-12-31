@@ -141,6 +141,10 @@ curl -s 'https://registry.libertynet.ai/nodes?callable=1'
 
 **nonce はあなたが決めます。** これが応答を「録音」ではなく「証明」にします。あらかじめ用意された内容への署名は、そのまま再生できてしまいます。
 
+<Warning>
+**この手順は現在、実際のネットワークでは完了できません。** HTTPS で `POST /echo` に応答するノードが必要ですが、プロジェクトのデモノードは停止しています。レジストリが返すノードは HTTP の URL ではなく `host:port` を登録しているため、下のスクリプトはエラーになります。方法の説明として読むか、自分で動かすノードに対して使ってください。手順 1–3 に影響はありません。
+</Warning>
+
 ```python act.py
 import json, urllib.request, secrets
 

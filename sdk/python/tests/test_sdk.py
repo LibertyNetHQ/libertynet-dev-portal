@@ -164,7 +164,7 @@ class TestVerifyIdBinding:
         with pytest.raises(IdentityError) as e:
             assert_id_binding(SHORT_DID, FULL_KEY_HEX)
         assert e.value.code == "ID_BINDING_FAILED"
-        assert e.value.docs.startswith("https://docs.libertynet.ai/")
+        assert e.value.docs.startswith("https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/")
 
 
 class TestDerivation:
@@ -344,7 +344,7 @@ class TestHonestyGuarantees:
         ln = client({})
         with pytest.raises(NotYetWiredError) as e:
             ln.wallet.create()
-        assert e.value.docs.startswith("https://docs.libertynet.ai/")
+        assert e.value.docs.startswith("https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/")
         assert "->" in str(e.value)
 
     def test_binding_authorize_refuses_rather_than_guessing_canonical_bytes(self):

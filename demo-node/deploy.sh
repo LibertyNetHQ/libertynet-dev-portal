@@ -4,9 +4,11 @@
 #
 #     ./demo-node/deploy.sh
 #
-# Runs on 127.0.0.1:3100 and is exposed by the existing Caddy at
-# https://libertynet.ai/demo-node/ — a path on a domain that already has a
-# certificate, so this needs no new DNS record and no new TLS setup.
+# Runs on 127.0.0.1:3100 behind a public HTTPS address that a reverse proxy
+# already forwards to it. It used to be libertynet.ai/demo-node; that route is
+# gone, so the address has to be given:
+#
+#     DEMO_NODE_URL=<public https address> ./demo-node/deploy.sh
 #
 # The node generates its own Ed25519 identity on first run and keeps it at 0600.
 # That key signs its registration, its heartbeats and its demo responses, and
@@ -16,7 +18,7 @@ set -euo pipefail
 
 ZONE="asia-southeast1-b"
 INSTANCE="libertynet-node-1"
-PUBLIC_URL="https://libertynet.ai/demo-node"
+PUBLIC_URL="${DEMO_NODE_URL:?set DEMO_NODE_URL to the public https address that forwards here}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cyan() { printf '\033[38;5;43m%s\033[39m\n' "$1"; }
@@ -43,7 +45,7 @@ fi
 sudo tee /etc/systemd/system/libertynet-demo-node.service > /dev/null <<UNIT
 [Unit]
 Description=LibertyNet canonical demo node
-Documentation=https://docs.libertynet.ai/quickstart
+Documentation=https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/quickstart.mdx
 After=network-online.target
 Wants=network-online.target
 

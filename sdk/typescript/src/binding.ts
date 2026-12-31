@@ -14,7 +14,7 @@
  * use. {@link Binding.authorize} points you at them instead of guessing.
  */
 
-import { NotYetWiredError } from "./errors.ts";
+import { docsUrl, NotYetWiredError } from "./errors.ts";
 import { fingerprint } from "./did.ts";
 import type { Http } from "./http.ts";
 import type { BindingRequest, BindingStatus } from "./types.ts";
@@ -102,7 +102,7 @@ export class Binding {
       "signing an AuthorizationCredential requires byte-exact canonicalisation that this SDK " +
         "does not reimplement. Use the Operator Console, or " +
         "operator-console/lib/crypto/canonical.ts. See " +
-        "https://docs.libertynet.ai/concepts/binding#signing",
+        docsUrl("concepts/binding#signing-is-not-in-the-sdks-on-purpose"),
     );
   }
 }

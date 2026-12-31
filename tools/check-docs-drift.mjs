@@ -101,7 +101,10 @@ async function checkSpecAgreement(status) {
   for (const group of status.groups) {
     for (const e of group.endpoints) {
       if (e.method === "CONTRACT") continue; // not an HTTP operation
-      matrix.set(`${e.method} ${e.path.replace(/\{[^}]+\}/g, (m) => m)}`, e.status);
+      // First group wins, as in sync-status.mjs: the demo node's `GET /health`
+      // is not the registry's.
+      const key = `${e.method} ${e.path}`;
+      if (!matrix.has(key)) matrix.set(key, e.status);
     }
   }
 
@@ -134,6 +137,12 @@ async function checkNoOverclaims(status, pages) {
   // Endpoints that are NOT implemented, keyed by a distinctive path fragment.
   const unbuilt = new Map();
   for (const group of status.groups) {
+    // A service that went away is recognised by the address it had. Its paths
+    // (`/health`, `/identity`) are not distinctive; the address is.
+    if (group.former_address) {
+      unbuilt.set(group.former_address, group.endpoints[0].status);
+      continue;
+    }
     for (const e of group.endpoints) {
       if (e.status === "implemented") continue;
       const fragment = e.path.replace(/^.*\/v1\//, "/v1/").split("{")[0].replace(/\/$/, "");
@@ -228,7 +237,7 @@ const KNOWN_KEYS = [
   "7441yUYc1qmWVkAAUrPapKC13MXusEqDvvQJ1Pw5NNfg",
   // did:svrp:h:2216a202 — appears in pasted live output on several pages.
   "AhvV3bzyjCSfWyxCboCYuhGhRsC8VMsoGkyRqAD5Yy1H",
-  // did:svrp:n:dbe63a0c — the canonical demo node at libertynet.ai/demo-node.
+  // did:svrp:n:dbe63a0c — the canonical demo node, not running since at least 2026-12-30.
   // Public by definition; listing it here is what lets the checker confirm that
   // every DID the quickstart prints really derives from a key we can name.
   "6EDfN4n33y7pAsnHumASu3gu2eJyu5syJ3wowxqeQzF9",

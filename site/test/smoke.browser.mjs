@@ -36,7 +36,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const PORT = Number(process.env.LN_SMOKE_PORT ?? 4173);
 
 // Point at production to check what is actually deployed rather than what this
-// checkout builds:  LN_SMOKE_BASE=https://docs.libertynet.ai node …
+// checkout builds:  LN_SMOKE_BASE=<url in site/hosting.json> node …
 const BASE = process.env.LN_SMOKE_BASE ?? `http://127.0.0.1:${PORT}`;
 const LOCAL = !process.env.LN_SMOKE_BASE;
 

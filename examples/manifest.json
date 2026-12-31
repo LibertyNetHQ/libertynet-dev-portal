@@ -259,11 +259,11 @@
           "cmd": [
             "node",
             "monitor.mjs",
-            "demo",
+            "inference",
             "--once"
           ],
           "expect": [
-            "demo: \\d+ available"
+            "inference: \\d+ available"
           ],
           "exit": 0
         },

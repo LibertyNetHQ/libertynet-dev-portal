@@ -5,8 +5,9 @@
 
 Uses nothing but public URLs. No account, no API key, nobody's permission.
 
-This is the example that proves the front page is literally true. Until the
-canonical demo node existed, step 3 was impossible for anyone outside the
+Step 3 cannot complete today: it needs a node that answers POST /echo over
+HTTPS, and the project's demo node, which did, is no longer running. Before that
+node existed, step 3 was impossible for anyone outside the
 project: every node reporting in advertised an RFC1918 address or a
 `node://someones-laptop` label, so you could discover and verify and then hit a
 wall.

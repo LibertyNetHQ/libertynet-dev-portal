@@ -9,10 +9,10 @@
  *
  * These will never silently start working. When a capability ships, its methods
  * are replaced by real implementations in the same release that flips its badge
- * on {@link https://docs.libertynet.ai/status}.
+ * on {@link https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/status.mdx}.
  */
 
-import { NotYetWiredError } from "./errors.ts";
+import { docsUrl, NotYetWiredError } from "./errors.ts";
 
 function planned(what: string, detail: string): never {
   throw new NotYetWiredError(what, "planned", detail);
@@ -76,7 +76,7 @@ export class Oracle {
       "testing",
       "EvidenceOracle and PythPriceAdapter exist and pass their tests, but are not deployed to " +
         "any public network, so there is no address to read. Track this at " +
-        "https://docs.libertynet.ai/status#oracle",
+        docsUrl("status#oracle-"),
     );
   }
   async report(): Promise<never> {

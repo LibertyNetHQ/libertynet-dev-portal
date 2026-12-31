@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { docsUrl } from "../lib/docs";
 import { fetchNodes, type Audit } from "../lib/libertynet";
 import { useSession } from "./components/SessionProvider";
 
@@ -132,7 +133,7 @@ export default function Overview() {
         </table>
         <p className="small muted" style={{ marginBottom: 0, marginTop: 12 }}>
           No endpoint in this API moves value.{" "}
-          <a href="https://docs.libertynet.ai/status">Full capability matrix →</a>
+          <a href={docsUrl("status")}>Full capability matrix →</a>
         </p>
       </div>
     </>

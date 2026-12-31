@@ -21,7 +21,7 @@ costs anything, and its key signs only its own registration and demo responses.
 If it were compromised the worst outcome is a lying demo endpoint, which is why
 it is safe to run unattended.
 
-    python3 server.py --port 3100 --endpoint https://libertynet.ai/demo-node
+    python3 server.py --port 3100 --endpoint https://node.example.com
 """
 
 from __future__ import annotations
@@ -332,7 +332,7 @@ def make_handler(identity: Identity, registrar: Registrar, public_url: str):
                         "same public_key you just verified"
                     ),
                     "signed_bytes_format": f"{DEMO_DOMAIN}\\n<nonce>\\n<timestamp>",
-                    "docs": "https://docs.libertynet.ai/quickstart",
+                    "docs": "https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/quickstart.mdx",
                 })
 
             self._send(404, {"error": "not found", "try": ["/health", "/identity", "/echo"]})

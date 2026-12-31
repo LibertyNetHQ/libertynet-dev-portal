@@ -1,5 +1,12 @@
 # GO / NO-GO — LibertyNet developer portal
 
+> Addresses that no longer answer were rewritten without their `https://` on 2026-12-31, so
+> they do not read as working links. Nothing else in this record was changed.
+
+> **Note, 2026-12-30.** This is a dated record and its measurements are left as taken. The
+> demo node that row 1 and the clean-machine chain called is no longer running, so
+> `discover → verify → act` cannot be completed today, and the documentation site is offline.
+
 Against **LIBERTYNET-DEV-PORTAL-UPGRADE-AIPM-002 §6**, measured 2026-08-01.
 
 Every row below was run, not recalled. Where something is not done it says so.
@@ -27,7 +34,7 @@ for this report.
 
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
-| 1 | External clean machine completes `discover → verify → act`, real signature verification | ✅ **PASS** | `docker run --rm libertynet-p6` — nothing LibertyNet installed. Fetched `/quickstart.md` (12,570 b), `/health` → 28 nodes, `?callable=1` → 1 node, id-binding recomputed to `dbe63a0c`, called `https://libertynet.ai/demo-node` with a self-chosen nonce `7dbe435d7b47dcd6`, **Ed25519 signature verified**. |
+| 1 | External clean machine completes `discover → verify → act`, real signature verification | ✅ **PASS** | `docker run --rm libertynet-p6` — nothing LibertyNet installed. Fetched `/quickstart.md` (12,570 b), `/health` → 28 nodes, `?callable=1` → 1 node, id-binding recomputed to `dbe63a0c`, called `libertynet.ai/demo-node` with a self-chosen nonce `7dbe435d7b47dcd6`, **Ed25519 signature verified**. |
 | 2 | AI answer eval green and in CI | ✅ **PASS** | 16 golden questions (9 adversarial), 70 assertions, all pass. Wired into `.github/workflows/ci.yml`. |
 | 3 | 8–10 examples green in CI | ✅ **PASS** | **12 examples**, 21 checks, live: all green. Five assert *failure* (a crossed DID must exit 1; a forged identity must get 401; a replayed signature must not verify; a wallet request must scaffold nothing; a credential missing a signed field must be rejected). |
 | 4 | Change one status → the whole site follows; inconsistency fails the build | ✅ **PASS** | Flipped `GET /nodes` to `planned`. CI reported **6 stale artifacts**; one command regenerated all six; the docs badge, both SDKs, the OpenAPI `x-ln-status`, the API reference page, the scaffolder's vendored matrix and `ai-context.txt` (23 → 22 callable) all followed. The prose-count check caught the now-wrong sentence "23 endpoints you can call today". The live check then flagged the **under-claim** — `claimed: planned, observed: HTTP 200`. Restored. |

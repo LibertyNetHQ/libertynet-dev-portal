@@ -12,6 +12,7 @@
  *     verifying feels normal rather than advanced.
  */
 
+import { docsUrl } from "./docs.mjs";
 import { CLIENT_MJS } from "./vendored-client.mjs";
 
 /** The agent kinds the scaffolder can produce. */
@@ -76,7 +77,7 @@ const ENV_EXAMPLE = `# Copy to .env and fill in. .env is git-ignored — keep it
 LN_REGISTRY_URL=https://registry.libertynet.ai
 
 # Operator session token, if you have one. Short-lived (1 hour) by design.
-# Obtain it by signing a challenge — see https://docs.libertynet.ai/guides/operator-login
+# Obtain it by signing a challenge — see ${docsUrl("guides/operator-login")}
 # LN_SESSION_TOKEN=
 
 # NEVER put a private key in this file, or in any file in this repository.
@@ -101,7 +102,7 @@ function commonFiles(ctx) {
         generated: {
           by: "create-libertynet-agent",
           version: ctx.version,
-          api_status: "https://docs.libertynet.ai/status",
+          api_status: docsUrl("status"),
         },
       },
       null,
@@ -216,7 +217,7 @@ const SERVICE = String.raw`/**
  * on the network* — so others can find and reach this capability — requires
  * running the ln-node daemon, which registers and heartbeats on your behalf. This
  * scaffold does not fake that step. See
- * https://docs.libertynet.ai/guides/service-agent
+ * ${docsUrl("guides/service-agent")}
  */
 
 import { createServer } from "node:http";
@@ -282,7 +283,7 @@ server.listen(PORT, () => {
   console.log("  curl -s localhost:" + PORT + "/peers");
   console.log("");
   console.log("Not yet discoverable on the network — that needs ln-node. See");
-  console.log("https://docs.libertynet.ai/guides/service-agent");
+  console.log("${docsUrl("guides/service-agent")}");
 });
 `;
 
@@ -305,7 +306,7 @@ const SOLVER = String.raw`/**
  * key, posts it, and a solver fills it — no gas, no route, no funded EOA. The
  * onboarding document and a runnable example ship in the libertynet-dex repo
  * (docs/EXTERNAL-AGENT-ONBOARDING.md). Capability status, as always:
- * https://docs.libertynet.ai/status
+ * ${docsUrl("status")}
  *
  * What works today in THIS file is everything below the line: discovering and
  * verifying the nodes you would be competing with and settling against.
@@ -329,7 +330,7 @@ function notBuilt(what) {
     "venue is served by a single trusted solver, so there is no endpoint " +
     "behind this. To TRADE instead you need no solver admission at all: sign an " +
     "intent with a session key and post it. " +
-    "Track solver opening at https://docs.libertynet.ai/status",
+    "Track solver opening at ${docsUrl("status")}",
   );
 }
 
@@ -418,7 +419,7 @@ if (nodes.length === 0) {
   }
 }
 
-console.log("\nNext: https://docs.libertynet.ai/concepts/overview");
+console.log("\nNext: ${docsUrl("concepts/overview")}");
 `;
 
 const ENTRYPOINTS = {
@@ -530,9 +531,9 @@ function readme(ctx) {
 
   const typeNote =
     ctx.type === "service"
-      ? `\n## Becoming discoverable\n\nThe service runs locally right now. Being *findable on the network* is a separate\nstep: the \`ln-node\` daemon registers your node and heartbeats for it. This\nproject does not fake that — until you run \`ln-node\`, nobody else can find this\nservice.\n\nSee [Service agent guide](https://docs.libertynet.ai/guides/service-agent).\n`
+      ? `\n## Becoming discoverable\n\nThe service runs locally right now. Being *findable on the network* is a separate\nstep: the \`ln-node\` daemon registers your node and heartbeats for it. This\nproject does not fake that — until you run \`ln-node\`, nobody else can find this\nservice.\n\nSee [Service agent guide](${docsUrl("guides/service-agent")}).\n`
       : ctx.type === "solver"
-        ? `\n## Read this first\n\nThe intent DEX **is live** on a public testnet — but **third-party solving is not\nopen**: registry admission is permissioned and the venue is served by a single\ntrusted solver. So \`fetchIntents()\` and \`submitSolution()\` still throw on purpose\nrather than returning invented data.\n\n**If you want to trade rather than solve, you can do that today** and you do not\nneed this template: the onboarding document and a runnable example ship in the\nlibertynet-dex repo as \`docs/EXTERNAL-AGENT-ONBOARDING.md\`.\n\nWhat you can do here today: write and test \`priceIntent()\`, which is pure and\nneeds no network. Check [capability status](https://docs.libertynet.ai/status)\nbefore planning around the rest.\n`
+        ? `\n## Read this first\n\nThe intent DEX **is live** on a public testnet — but **third-party solving is not\nopen**: registry admission is permissioned and the venue is served by a single\ntrusted solver. So \`fetchIntents()\` and \`submitSolution()\` still throw on purpose\nrather than returning invented data.\n\n**If you want to trade rather than solve, you can do that today** and you do not\nneed this template: the onboarding document and a runnable example ship in the\nlibertynet-dex repo as \`docs/EXTERNAL-AGENT-ONBOARDING.md\`.\n\nWhat you can do here today: write and test \`priceIntent()\`, which is pure and\nneeds no network. Check [capability status](${docsUrl("status")})\nbefore planning around the rest.\n`
         : "";
 
   return `# ${ctx.name}
@@ -593,16 +594,16 @@ signature is not a valid identity.
 - Secrets come from the environment, never from a source file. \`.env\` is
   git-ignored.
 - Nothing here touches real value. LibertyNet has no wallet, no transfer and no
-  trading — see [capability status](https://docs.libertynet.ai/status).
+  trading — see [capability status](${docsUrl("status")}).
 - Credits are a **test unit**: not cash, not redeemable, not a claim on future
   value.
 
 ## Docs
 
-- [Quickstart](https://docs.libertynet.ai/quickstart)
-- [Core concepts](https://docs.libertynet.ai/concepts/overview)
-- [API reference](https://docs.libertynet.ai/api-reference)
-- [Capability status](https://docs.libertynet.ai/status) — what is real, right now
+- [Quickstart](${docsUrl("quickstart")})
+- [Core concepts](${docsUrl("concepts/overview")})
+- [API reference](${docsUrl("api-reference")})
+- [Capability status](${docsUrl("status")}) — what is real, right now
 - [Discord](https://discord.gg/libertynet) — **planned, not live yet**
 `;
 }

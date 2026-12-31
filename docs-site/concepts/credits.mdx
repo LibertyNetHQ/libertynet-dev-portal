@@ -54,7 +54,7 @@ await ln.operator.settledCredits();
 // → NotYetWiredError [NOT_YET_WIRED]: GET /v1/operator/me/credits is not_yet_wired:
 //   the endpoint is live but no credits ledger is connected, so the returned 0 is a
 //   placeholder rather than a balance.
-//   → https://docs.libertynet.ai/status
+//   → https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/status.mdx
 
 // The honest read — envelope and `source` intact, for you to display with its caveat.
 const balance = await ln.operator.creditsRaw();

@@ -31,6 +31,14 @@ red()  { printf '\033[38;5;203m%s\033[39m\n' "$1"; }
 # which is safe but reads like the build was broken. It also burns a release and
 # two swaps to discover a missing `npm ci`.
 cyan "› preflight"
+# The gate at the end needs the public address to answer. While hosting.json says it is
+# not hosted, that gate can only fail, so stop before anything is uploaded.
+hosting() { node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]]' "$HERE/hosting.json" "$1"; }
+SITE_URL="$(hosting url)"
+if [ "$(hosting hosted)" != "true" ]; then
+  red "✗ site/hosting.json says $SITE_URL is not hosted. The reason is in that file."
+  exit 1
+fi
 if ! node -e "require.resolve('playwright')" 2>/dev/null; then
   red "✗ playwright is not installed in this checkout — the post-deploy browser gate could not run."
   red "  Run: npm ci && npx playwright install chromium"
@@ -120,7 +128,7 @@ rollback() {
 # just deployed rather than what was cached a minute ago.
 sleep 3
 
-if ! LN_SMOKE_BASE="https://docs.libertynet.ai" node "$HERE/test/smoke.browser.mjs"; then
+if ! LN_SMOKE_BASE="$SITE_URL" node "$HERE/test/smoke.browser.mjs"; then
   rollback
 fi
 
@@ -131,9 +139,9 @@ fi
 # it is exactly the class an atomic whole-tree swap can cause.
 cyan "› documented downloads still resolve"
 for d in /mcp/libertynet-mcp.mjs; do
-  code="$(curl -s -o /dev/null -w '%{http_code}' "https://docs.libertynet.ai$d")"
-  ctype="$(curl -sI "https://docs.libertynet.ai$d" | grep -i '^content-type' | tr -d '\r' | cut -d' ' -f2-)"
-  size="$(curl -s -o /dev/null -w '%{size_download}' "https://docs.libertynet.ai$d")"
+  code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL$d")"
+  ctype="$(curl -sI "$SITE_URL$d" | grep -i '^content-type' | tr -d '\r' | cut -d' ' -f2-)"
+  size="$(curl -s -o /dev/null -w '%{size_download}' "$SITE_URL$d")"
   printf '  %-28s %s  %s  %s bytes\n' "$d" "$code" "${ctype:-?}" "$size"
   # A 404 page served with 200 is still a broken download, so the body has to be
   # big enough and must not be HTML.
@@ -143,14 +151,14 @@ for d in /mcp/libertynet-mcp.mjs; do
 done
 
 cyan "› asset references resolve"
-ASSETS="$(curl -s https://docs.libertynet.ai/quickstart | grep -oE '(src|href)="/(site|theme)\.[^"]*"' | sed 's/.*="//;s/"$//' | sort -u)"
+ASSETS="$(curl -s "$SITE_URL/quickstart" | grep -oE '(src|href)="/(site|theme)\.[^"]*"' | sed 's/.*="//;s/"$//' | sort -u)"
 for a in $ASSETS; do
-  code="$(curl -s -o /dev/null -w '%{http_code}' "https://docs.libertynet.ai$a")"
-  cc="$(curl -sI "https://docs.libertynet.ai$a" | grep -i cache-control | tr -d '\r' | cut -d' ' -f2-)"
+  code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL$a")"
+  cc="$(curl -sI "$SITE_URL$a" | grep -i cache-control | tr -d '\r' | cut -d' ' -f2-)"
   printf '  %-28s %s  %s\n' "$a" "$code" "$cc"
   [ "$code" = "200" ] || rollback
 done
 
 cyan "✓ deployed and verified live"
 echo
-echo "  https://docs.libertynet.ai"
+echo "  $SITE_URL"

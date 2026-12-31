@@ -11,6 +11,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { docsUrl } from "../../lib/docs";
 import { attemptsRemaining, login, type DeviceCredential } from "../../lib/session";
 import { useSession } from "../components/SessionProvider";
 
@@ -105,7 +106,7 @@ export default function Login() {
 
       <p className="small muted">
         Your key stays in this browser and is erased after signing in.{" "}
-        <a href="https://docs.libertynet.ai/guides/operator-login">How to get a key</a>
+        <a href={docsUrl("guides/operator-login")}>How to get a key</a>
       </p>
     </>
   );

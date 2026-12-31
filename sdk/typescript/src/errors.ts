@@ -6,7 +6,17 @@
  * that explains the fix, because "request failed" is not a diagnosis.
  */
 
-const DOCS = "https://docs.libertynet.ai";
+/**
+ * Where the documentation is readable today: the page sources on GitHub.
+ * The only place this SDK names it — a move of the docs is a change here.
+ */
+const DOCS = "https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site";
+
+/** Link to a documentation page: `docsUrl("status")`, `docsUrl("reference/errors#no_session")`. */
+export function docsUrl(page: string): string {
+  const [slug, anchor] = page.split("#");
+  return `${DOCS}/${slug}.mdx${anchor ? `#${anchor}` : ""}`;
+}
 
 /** Base for every error this SDK raises. Catch this to catch them all. */
 export class LibertyNetError extends Error {
@@ -15,7 +25,7 @@ export class LibertyNetError extends Error {
   /** Page explaining the cause and the fix. */
   readonly docs: string;
 
-  constructor(code: string, message: string, docs = `${DOCS}/reference/errors#${code.toLowerCase()}`) {
+  constructor(code: string, message: string, docs = docsUrl(`reference/errors#${code.toLowerCase()}`)) {
     super(message);
     this.name = new.target.name;
     this.code = code;
@@ -50,7 +60,7 @@ export class IdentityError extends LibertyNetError {
   readonly did: string;
 
   constructor(did: string, detail: string) {
-    super("ID_BINDING_FAILED", `${detail} (did: ${did})`, `${DOCS}/concepts/identity#id-binding`);
+    super("ID_BINDING_FAILED", `${detail} (did: ${did})`, docsUrl("concepts/identity#the-verification-order"));
     this.did = did;
   }
 }
@@ -68,7 +78,7 @@ export class NotYetWiredError extends LibertyNetError {
   readonly level: "not_yet_wired" | "planned" | "testing";
 
   constructor(what: string, level: "not_yet_wired" | "planned" | "testing", detail: string) {
-    super("NOT_YET_WIRED", `${what} is ${level}: ${detail}`, `${DOCS}/status`);
+    super("NOT_YET_WIRED", `${what} is ${level}: ${detail}`, docsUrl("status"));
     this.level = level;
   }
 }
@@ -79,7 +89,7 @@ export class TransportError extends LibertyNetError {
   readonly reason: unknown;
 
   constructor(message: string, reason?: unknown) {
-    super("TRANSPORT_ERROR", message, `${DOCS}/reference/errors#transport_error`);
+    super("TRANSPORT_ERROR", message, docsUrl("reference/errors#transport_error"));
     this.reason = reason;
   }
 }
@@ -87,6 +97,6 @@ export class TransportError extends LibertyNetError {
 /** You are not logged in, or your session has expired. */
 export class AuthError extends LibertyNetError {
   constructor(code: "NO_SESSION" | "SESSION_EXPIRED", message: string) {
-    super(code, message, `${DOCS}/guides/operator-login`);
+    super(code, message, docsUrl("guides/operator-login"));
   }
 }

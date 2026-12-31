@@ -61,7 +61,7 @@ Different jobs, deliberately not merged:
 
 If you need to bind a node, use the Console. This dashboard deliberately does not implement
 binding — the signing involved
-[should not be reimplemented](https://docs.libertynet.ai/sdk/overview#what-the-sdks-deliberately-do-not-do).
+[should not be reimplemented](https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/sdk/overview.mdx#what-the-sdks-deliberately-do-not-do).
 
 ## Deployment
 

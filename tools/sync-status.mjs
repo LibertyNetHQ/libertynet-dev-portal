@@ -56,7 +56,10 @@ async function openapi() {
   for (const group of status.groups) {
     for (const e of group.endpoints) {
       if (e.method === "CONTRACT" || e.method === "LINK") continue;
-      matrix.set(`${e.method} ${e.path}`, e.status);
+      // First group wins: the spec's hosts come first in the matrix. The demo
+      // node also has a `GET /health`, and its status is not the registry's.
+      const key = `${e.method} ${e.path}`;
+      if (!matrix.has(key)) matrix.set(key, e.status);
     }
   }
 
@@ -324,7 +327,7 @@ async function apiReference() {
 
     sections.push(`\n## ${group.title}\n`);
     sections.push(
-      `**Base URL** \`${group.base_url ?? "https://registry.libertynet.ai"}\` · ` +
+      `**Base URL** ${group.base_url ? `\`${group.base_url}\`` : "none — not on a public endpoint"} · ` +
         `**Auth** ${group.auth ?? "none"}\n`,
     );
 
@@ -340,25 +343,26 @@ async function apiReference() {
 
       // Only offer a command for something that will answer. Printing a curl
       // line for a planned endpoint invites someone to run it and conclude the
-      // network is broken.
-      if (e.status === "implemented" && e.method === "GET" && !/\{/.test(e.path)) {
+      // network is broken. The same goes for a read that needs a signed envelope
+      // (`signed_read`): a bare curl can only get a 401.
+      if (e.status === "implemented" && e.method === "GET" && !e.signed_read && !/\{/.test(e.path)) {
         const base = group.base_url ?? "https://registry.libertynet.ai";
         sections.push("```bash\ncurl -s " + base + e.path + "\n```\n");
       }
     }
 
-    // Endpoints that exist and are deliberately NOT reachable from outside.
+    // Endpoints that exist and are not meant to be reachable from outside.
     //
     // Documented rather than omitted so that the absence is a decision on record instead of
     // something a reader finds with curl and reads as a broken deployment. They carry no
     // <Status> badge on purpose: the four statuses all describe how far along something is, and
     // "you cannot call this" is a different axis. They carry no curl line either, for the reason
-    // three lines up — printing a command that will 404 invites the wrong conclusion.
+    // three lines up — nobody should be invited to call one.
     //
     // `check-api-sync.mjs` probes each of these and FAILS if one answers, so this section is a
     // verified claim rather than a promise.
     for (const e of group.internal_endpoints ?? []) {
-      sections.push(`### \`${e.method} ${e.path}\` — not on the public surface\n`);
+      sections.push(`### \`${e.method} ${e.path}\` — internal, not part of the public API\n`);
       if (e.reason) sections.push(`${e.reason}\n`);
     }
   }

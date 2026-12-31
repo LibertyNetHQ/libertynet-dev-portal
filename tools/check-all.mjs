@@ -119,6 +119,12 @@ const SUITES = [
     args: ["tools/audit-implemented.mjs", "--offline"],
   },
   {
+    name: "link rules",
+    cwd: ROOT,
+    cmd: "node",
+    args: ["--test", "tools/test/link-rules.test.mjs"],
+  },
+  {
     // Static rules only in the required job — the live fetches belong in the
     // live job, where a third party's outage cannot fail an unrelated PR.
     name: "external links",

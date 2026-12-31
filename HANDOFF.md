@@ -1,5 +1,8 @@
 # Handoff — what is done, and the five things that need your credentials
 
+> Addresses that no longer answer were rewritten without their `https://` on 2026-12-31, so
+> they do not read as working links. Nothing else in this record was changed.
+
 Everything that could be finished without signing in as you is finished. This lists what is
 live, and precisely what is left — each with the reason it could not be automated and the
 exact steps to finish it.
@@ -45,7 +48,7 @@ That is the whole task. Everything else is already in place:
   propagates — ACME needs the name pointing here first, which is why the certificate does
   not exist yet.
 
-Verify with `curl -I https://docs.libertynet.ai/`.
+Verify with `curl -I docs.libertynet.ai/`.
 
 <br>
 

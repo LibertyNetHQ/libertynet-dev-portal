@@ -147,12 +147,12 @@ const server = createServer((req, res) => {
     //   2. challenge is ours, fresh, single-use   ← done above
     //   3. signature verifies against the bound key   ← here
     //
-    // See https://docs.libertynet.ai/guides/service-agent for step 3 in full.
+    // See https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/guides/service-agent.mdx for step 3 in full.
     return send(501, {
       error: "signature verification not implemented in this example",
       detail:
         "gates 1 and 2 passed. Step 3 needs an Ed25519 implementation — see " +
-        "https://docs.libertynet.ai/guides/service-agent#challengeresponse",
+        "https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/guides/service-agent.mdx#challengeresponse",
       gates_passed: ["id-binding", "challenge freshness"],
     });
   }

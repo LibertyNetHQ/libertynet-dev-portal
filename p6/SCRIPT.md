@@ -68,7 +68,7 @@ Time each step. `start` before, `done` after.
 node timer.mjs start "step 0 - first impression"
 ```
 
-Open **https://docs.libertynet.ai/**. Do not click anything for thirty seconds.
+Open **https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/index.mdx**. Do not click anything for thirty seconds.
 
 Then answer, out loud into the recording:
 

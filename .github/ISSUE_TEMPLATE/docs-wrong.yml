@@ -12,7 +12,7 @@ body:
     id: page
     attributes:
       label: Which page
-      placeholder: https://docs.libertynet.ai/quickstart
+      placeholder: https://github.com/LibertyNetHQ/libertynet-dev-portal/blob/main/docs-site/quickstart.mdx
     validations: { required: true }
   - type: textarea
     id: says

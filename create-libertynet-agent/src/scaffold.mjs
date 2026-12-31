@@ -10,6 +10,7 @@ import { mkdir, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+import { docsUrl } from "./docs.mjs";
 import { AGENT_TYPES, CAPABILITIES, buildProject } from "./templates.mjs";
 
 export const VERSION = "0.1.0";
@@ -188,6 +189,6 @@ ${caps}
   The generated project has zero dependencies and runs against the live network
   immediately — no install, no signup, no API key.
 
-  Docs: https://docs.libertynet.ai
+  Docs: ${docsUrl("index")}
 `;
 }
