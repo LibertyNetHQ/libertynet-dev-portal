@@ -123,6 +123,32 @@ export {
   type ParsedDid,
 } from "./did.ts";
 
+// SVRP-DID-002: `did:svrp:2:…`, identities that survive a key change.
+export {
+  parseDid2,
+  createDid2Genesis,
+  verifyDid2Genesis,
+  rotateDid2,
+  applyDid2Event,
+  verifyDid2Log,
+  verifyDid2Proof,
+  did2KeyHash,
+  did2CanonicalJson,
+  parseDid2Json,
+  ed25519Signer,
+  Did2Error,
+  type Did2ErrorCode,
+  type Did2Type,
+  type Did2Key,
+  type Did2Genesis,
+  type Did2Proof,
+  type Did2Event,
+  type Did2State,
+  type Did2Context,
+  type Did2Signer,
+  type ParsedDid2,
+} from "./did2.ts";
+
 export {
   LibertyNetError,
   ApiError,

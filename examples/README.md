@@ -1,7 +1,8 @@
 # Examples
 
-Ten small, complete programs. Every one runs against the **live network** with **zero
-dependencies** — `node x.mjs` or `python3 x.py`, nothing to install.
+Small, complete programs. Almost every one runs against the **live network** with **zero
+dependencies** — `node x.mjs` or `python3 x.py`, nothing to install. The table says which do not;
+`full-loop` and `mc-quickstart` also need `pip install cryptography`.
 
 ```bash
 node examples/run-all.mjs              # run them all, for real
@@ -23,6 +24,7 @@ it, and examples rot silently because nobody re-runs the ones they are not curre
 | [`health-check`](health-check) | Exit codes a monitoring agent can act on | yes |
 | [`registry-watch`](registry-watch) | The registry has no history — change detection is yours to build | yes |
 | [`identity-gate`](identity-gate) | Where id-binding stops being enough, and what comes next | **no** |
+| [`mc-quickstart`](mc-quickstart) | Buy network access without saying who you are, and pin the exit that sells it | **no**: a mock, unless you have a credential |
 | [`capability-monitor`](capability-monitor) | "Can anyone do X right now?" beats "how many nodes exist?" | yes |
 | [`mcp-client`](mcp-client) | The AI layer is ordinary software you can script and test | yes |
 | [`describe-to-agent`](describe-to-agent) | A generator grounded in the matrix builds what exists and refuses what does not | yes |

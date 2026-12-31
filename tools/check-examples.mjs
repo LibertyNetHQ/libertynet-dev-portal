@@ -86,6 +86,14 @@ async function checkFile(file) {
     if (re.test(text)) fail("verification", rel, why);
   }
 
+  // Python's spelling of the same thing. A LibertyNet node's certificate is
+  // self-signed, so a client cannot ask an authority about it — but then it must
+  // compare the certificate's key with the node's own, in the same file.
+  if (/\bCERT_NONE\b|_create_unverified_context/.test(text)) {
+    const pins = /getpeercert\(binary_form=True\)/.test(text) && /compare_digest\(/.test(text);
+    if (!pins) fail("verification", rel, "disables TLS verification without pinning the peer's key");
+  }
+
   for (const { re, why } of VALUE_MOVEMENT) {
     const m = re.exec(text);
     if (!m) continue;

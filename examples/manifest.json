@@ -363,6 +363,43 @@
       }
     },
     {
+      "dir": "mc-quickstart",
+      "title": "An anonymous pass and a MachineConnect exit",
+      "teaches": "Buy network access blind, pin the exit's key, spend the pass once. Runs here against a mock on this machine.",
+      "runs": [
+        {
+          "cmd": [
+            "python3",
+            "quickstart.py",
+            "--mock"
+          ],
+          "expect": [
+            "4 PINNED",
+            "7 RECEIPT",
+            "8 REPLAY .*blind_pass_spent",
+            "MOCK RUN OK"
+          ],
+          "python_deps": [
+            "cryptography"
+          ]
+        },
+        {
+          "cmd": [
+            "python3",
+            "test_mc_egress.py"
+          ],
+          "expect": [
+            "^OK$"
+          ],
+          "python_deps": [
+            "cryptography"
+          ],
+          "why": "An impostor exit, a forged or spent pass and a changed receipt MUST be refused."
+        }
+      ],
+      "network": false
+    },
+    {
       "dir": "wallet-connect",
       "title": "Be authorized by a wallet",
       "teaches": "LN-CONNECT-001 end to end, as a second independent relying party: a grant is not a bearer token.",

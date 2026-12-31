@@ -206,6 +206,48 @@ const final = await ln.binding.waitForTerminal(request.binding_session_id, {
 `initiate`, `authorize` and `accept` raise —
 [see why](/sdk/overview#what-the-sdks-deliberately-do-not-do).
 
+## Version 2 identities
+
+A `did:svrp:2:…` DID keeps its name when its key changes.
+[How that works](/reference/dids#version-2-identities-that-survive-a-key-change).
+
+```typescript
+import { createDid2Genesis, did2KeyHash, ed25519Signer, rotateDid2 } from "libertynet-sdk";
+
+// Three independent 32-byte seeds, from your key store.
+const active = ed25519Signer(seed1);
+const next = ed25519Signer(seed2);
+const recovery = ed25519Signer(seed3);
+
+const { genesis, state } = createDid2Genesis({
+  type: "a",
+  activeKey: active.key,
+  recoveryKey: recovery.key,
+  nextKeyHash: did2KeyHash(next.key),
+});
+console.log(state.did);   // did:svrp:2:a:…
+
+// Later: move to the committed key, and commit to a fresh one.
+const after = ed25519Signer(seed4);
+const rotated = await rotateDid2(state, {
+  current: active,
+  next,
+  nextKeyHash: did2KeyHash(after.key),
+});
+rotated.event;   // publish this
+rotated.state;   // the same DID, now held by `next`
+```
+
+**Keep the next key and the recovery key away from the active one.** Rotation and recovery both need
+the next key, so a DID whose next key is lost can never change keys again.
+
+These functions work offline and publish nothing. Until the genesis document reaches the people who
+must verify you, the DID means nothing to them. Anyone can write a genesis document that names your
+public keys, so a genesis document alone proves nothing about who holds them.
+
+A signer is `{ key, sign(bytes) }`, so a key can stay in an HSM. Use `parseDid2Json` on text from the
+network: unlike `JSON.parse`, it refuses duplicate members.
+
 ## Errors
 
 ```typescript
@@ -242,7 +284,7 @@ expensively.
 ## Tests
 
 ```bash
-npm test           # 46 hermetic tests, no network
+npm test           # hermetic, no network
 npm run test:live  # + 2 against the live registry
 npm run typecheck
 ```

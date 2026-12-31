@@ -184,6 +184,42 @@ print(final.state, final.is_terminal)
 `authorize()` raises —
 [see why](/sdk/overview#what-the-sdks-deliberately-do-not-do).
 
+## Version 2 identities
+
+A `did:svrp:2:…` DID keeps its name when its key changes.
+[How that works](/reference/dids#version-2-identities-that-survive-a-key-change).
+
+```python
+from libertynet import create_did2_genesis, did2_key_hash, ed25519_signer, rotate_did2
+
+# Three independent 32-byte seeds, from your key store.
+active, following, recovery = (ed25519_signer(s) for s in (seed_1, seed_2, seed_3))
+
+genesis, state = create_did2_genesis(
+    type="a",
+    active_key=active.key,
+    recovery_key=recovery.key,
+    next_key_hash=did2_key_hash(following.key),
+)
+print(state.did)   # did:svrp:2:a:…
+
+# Later: move to the committed key, and commit to a fresh one.
+after = ed25519_signer(seed_4)
+event, state = rotate_did2(
+    state, current=active, next=following, next_key_hash=did2_key_hash(after.key)
+)
+```
+
+**Keep the next key and the recovery key away from the active one.** Rotation and recovery both need
+the next key, so a DID whose next key is lost can never change keys again.
+
+These functions work offline and publish nothing. Until the genesis document reaches the people who
+must verify you, the DID means nothing to them. Anyone can write a genesis document that names your
+public keys, so a genesis document alone proves nothing about who holds them.
+
+`Signer(key, sign)` takes any function that signs bytes, so a key can stay in an HSM. Use
+`parse_did2_json` on text from the network: unlike `json.loads`, it refuses duplicate members.
+
 ## Errors
 
 ```python
@@ -207,7 +243,7 @@ except LibertyNetError as e:
 ## Tests
 
 ```bash
-python3 -m pytest -q            # 50 hermetic tests, no network
+python3 -m pytest -q            # hermetic, no network
 LN_LIVE=1 python3 -m pytest -q  # + 2 against the live registry
 ```
 
