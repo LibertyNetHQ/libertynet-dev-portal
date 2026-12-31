@@ -1,5 +1,8 @@
 # Audit — claimed vs. measured
 
+> Addresses that no longer answer were rewritten without their `https://` on 2026-12-31, so
+> they do not read as working links. Nothing else in this record was changed.
+
 `LIBERTYNET-DEV-PORTAL-UPGRADE-AIPM-002` P0. Every row was tested, not read.
 Measured 2026-08-01 against production.
 
@@ -162,7 +165,7 @@ in these docs."*
 **Measured:**
 
 ```bash
-curl -s https://docs.libertynet.ai/ | grep -ci "ask ai"
+curl -s docs.libertynet.ai/ | grep -ci "ask ai"
 # → 0
 ```
 
@@ -300,7 +303,7 @@ gained `callable()` / `callable_nodes()`.
 Before: an external developer could discover and verify, then hit a wall. The front page's
 promise was not literally true for anyone outside the project.
 
-A canonical demo node now runs at `https://libertynet.ai/demo-node` — real Ed25519 identity,
+A canonical demo node now runs at `libertynet.ai/demo-node` — real Ed25519 identity,
 **signed** registration and heartbeats, publicly reachable, and it signs a caller-supplied
 nonce so the reply is proof of possession rather than a replayable recording.
 
@@ -316,10 +319,10 @@ Full loop, from a clean machine, public URLs only, stdlib plus one crypto librar
 
 ```text
 1 DISCOVER  28 nodes, 1 publicly callable AND signed
-            -> did:svrp:n:dbe63a0c  https://libertynet.ai/demo-node
+            -> did:svrp:n:dbe63a0c  libertynet.ai/demo-node
 2 VERIFY    id-binding holds: sha256(key)[:4] == dbe63a0c
             registration signature verifies
-3 ACT       called https://libertynet.ai/demo-node/echo
+3 ACT       called libertynet.ai/demo-node/echo
             response signed over OUR nonce, verifies against the discovered key
 
 LOOP CLOSED — discover -> verify -> act, all cryptographically checked

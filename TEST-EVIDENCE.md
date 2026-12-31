@@ -1,5 +1,8 @@
 # Test evidence
 
+> Addresses that no longer answer were rewritten without their `https://` on 2026-12-31, so
+> they do not read as working links. Nothing else in this record was changed.
+
 Verification for `LIBERTYNET-DEV-PORTAL-AIPM-001 §12`, all thirteen acceptance criteria.
 
 Run **2026-07-31 / 2026-08-01**, macOS, Node v25.9.0, Python 3.14.6, against the live
@@ -130,7 +133,7 @@ literal captures.
 a `docs` link straight to its entry:
 
 ```text
-NotYetWiredError [NOT_YET_WIRED]: ... → https://docs.libertynet.ai/status
+NotYetWiredError [NOT_YET_WIRED]: ... → docs.libertynet.ai/status
 ```
 
 Asserted by test: *"every SDK error carries a docs link"* (TypeScript), *"test_every_error_carries_a_docs_link"* (Python).
@@ -290,7 +293,7 @@ $ ln.operator.settled_credits()
 NotYetWiredError: [NOT_YET_WIRED] GET /v1/operator/me/credits is not_yet_wired:
 the endpoint is live but no credits ledger is connected, so the returned 0 is a
 placeholder rather than a balance.
-  -> https://docs.libertynet.ai/status
+  -> docs.libertynet.ai/status
 ```
 
 Asserted by test in both languages:
