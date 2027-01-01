@@ -203,6 +203,13 @@ const SUITES = [
     cmd: "node",
     args: ["mcp-server/test/bundle.e2e.mjs", "--offline"],
   },
+  {
+    // The release installer refuses what it cannot verify.
+    name: "release installer",
+    cwd: ROOT,
+    cmd: "node",
+    args: ["--test", "tools/test/release.test.mjs"],
+  },
 ];
 
 const LIVE_SUITES = [
