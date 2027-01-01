@@ -11,7 +11,7 @@
 import type { CapabilityStatus } from "./types.ts";
 
 /** When the matrix was last verified against the live network. */
-export const VERIFIED_AT = "2026-08-14";
+export const VERIFIED_AT = "2027-01-01";
 
 /**
  * Every capability, nested by area.
@@ -107,10 +107,10 @@ export const CAPABILITIES: Readonly<Record<string, Readonly<Record<string, Capab
       "GET /v1/dex/pools": "planned",
     }),
     "demo": Object.freeze({
-      "GET /health": "implemented",
-      "GET /identity": "implemented",
-      "POST /echo": "implemented",
-      "GET /verify-instructions": "implemented",
+      "GET /health": "testing",
+      "GET /identity": "testing",
+      "POST /echo": "testing",
+      "GET /verify-instructions": "testing",
     }),
     "community": Object.freeze({
       "LINK https://discord.gg/libertynet": "planned",
@@ -123,8 +123,8 @@ export const AREA_BASE_URLS: Readonly<Record<string, string | null>> = Object.fr
   "discovery": "https://registry.libertynet.ai",
   "binding": "https://registry.libertynet.ai",
   "identity": "https://registry.libertynet.ai",
-  "coordination": "https://libertynet.ai/coordination",
-  "compute": "https://libertynet.ai/compute",
+  "coordination": "https://coordination.libertynet.ai",
+  "compute": "https://compute.libertynet.ai",
   "economics": "https://registry.libertynet.ai",
   "oracle": null,
   "wallet": null,

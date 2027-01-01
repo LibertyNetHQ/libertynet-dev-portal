@@ -43,13 +43,20 @@ async function probe(method, urlPath, base = REGISTRY) {
         ? { headers: { "content-type": "application/json" }, body: "{}" }
         : {}),
     });
+    const text = await res.text();
     let body = null;
     try {
-      body = JSON.parse(await res.text());
+      body = JSON.parse(text);
     } catch {
       /* non-JSON is fine for /peers */
     }
-    return { status: res.status, body };
+    return {
+      status: res.status,
+      body,
+      text,
+      contentType: res.headers.get("content-type") ?? "none",
+      finalUrl: res.url,
+    };
   } catch (e) {
     return { error: String(e) };
   }
@@ -69,6 +76,24 @@ function routeExists(result) {
   // The dispatcher's "no such route" body is exactly {"error": "not found"};
   // a 404 carrying a `code` is a real handler saying the thing was not found.
   return Boolean(body.code);
+}
+
+/**
+ * What an internal endpoint that answered actually sent back.
+ *
+ * Evidence for the report, never an excuse: every kind is still an `exposure` finding. A status
+ * code alone could not tell a leaked metrics page from a web page at the same path, and somebody
+ * had to go and look by hand before they knew how urgent it was. Only metric names and help text
+ * are quoted — sample values are the leak itself, and CI logs on this repository are public.
+ */
+function describeContent({ text = "", contentType }) {
+  if (/^# (HELP|TYPE) \S+/m.test(text)) {
+    const names = text.match(/^# TYPE \S+/gm)?.length ?? 0;
+    const head = text.split("\n").filter((l) => /^# (HELP|TYPE) /.test(l)).slice(0, 4);
+    return { kind: `Prometheus metrics, ${names} metric families — a real leak`, head };
+  }
+  if (/^\s*(<!doctype html|<html)/i.test(text)) return { kind: "an HTML page, not metrics", head: [] };
+  return { kind: `unrecognised content (${contentType})`, head: [] };
 }
 
 const findings = [];
@@ -166,9 +191,9 @@ for (const group of status.groups) {
   //
   // The mirror image of every check above: these are endpoints we say a developer cannot reach,
   // and the claim is only worth making if something verifies it. `/metrics` was public on
-  // compute.libertynet.ai until 2026-08-17 — an unauthenticated readout of every route, every
-  // error code being produced and how often the rate limiter is firing. It is 404 at the edge
-  // now, and this is what keeps it that way: re-publish it by accident and CI says so.
+  // compute.libertynet.ai until 2026-08-17, and again when checked on 2027-01-01 — an unauthenticated readout of every route, every
+  // error code being produced and how often the rate limiter is firing. The edge is supposed to
+  // answer 404, and this is what notices when it does not: publish it by accident and CI says so.
   //
   // `exists` is deliberately reused rather than a bare status check, so a proxy answering with an
   // HTML error page does not read as "successfully hidden".
@@ -179,11 +204,13 @@ for (const group of status.groups) {
       continue;
     }
     if (routeExists(result)) {
+      const content = describeContent(result);
       findings.push({
         severity: "exposure",
         endpoint: `${internal.method} ${internal.path}`,
         claimed: "internal, not publicly reachable",
-        observed: `HTTP ${result.status} from ${group.base_url}`,
+        observed: `HTTP ${result.status} from ${result.finalUrl}: ${content.kind}`,
+        content: content.head,
         detail:
           "This is documented as unreachable from outside and it answered. Either the edge rule " +
           "was lost or the endpoint moved. " + (internal.reason ?? ""),
@@ -275,6 +302,7 @@ if (json) {
     for (const f of findings) {
       console.error(`  [${f.severity}] ${f.endpoint}`);
       console.error(`     claimed: ${f.claimed}${f.observed ? `  observed: ${f.observed}` : ""}`);
+      for (const line of f.content ?? []) console.error(`     | ${line}`);
       console.error(`     ${f.detail}\n`);
     }
   }

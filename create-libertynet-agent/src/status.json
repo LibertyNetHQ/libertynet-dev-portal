@@ -2,8 +2,8 @@
   "$comment": "Machine-readable capability matrix for the LibertyNet developer portal. SINGLE SOURCE OF TRUTH for every 'Implemented / Testing / Planned' badge rendered in the docs, the SDKs and the dashboard. Never hand-edit a badge in an .mdx file — edit this file and re-run `node tools/check-docs-drift.mjs`.",
   "spec": "LIBERTYNET-DEV-PORTAL-AIPM-001 §9",
   "generated_by": "human-authored, endpoint-probed",
-  "verified_at": "2026-08-14",
-  "verified_against": "https://registry.libertynet.ai (live probe) + https://libertynet.ai/demo-node (end-to-end loop) + https://libertynet.ai/coordination (gateway at libertynet-coordination f659fc1, redeployed 2026-08-14: a full Intent -> Proposal -> Commitment -> authorize -> Result -> Receipt run from an external client, twice consecutively; the read-path authorization control in both directions, plus its --expect-bypass positive control, which correctly FAILS against this deployment; and the contract-drift suite, where a 1.0.0-shaped Intent gets 400 schema_invalid naming the missing field while a deliberately corrupted signature still gets 401 signature_invalid) + https://libertynet.ai/compute (Compute App at libertynet-compute 61ed652, first deployed 2026-08-14; every endpoint in its group probed from outside the deployment host). See TEST-EVIDENCE.md.",
+  "verified_at": "2027-01-01",
+  "verified_against": "2027-01-01: every HTTP endpoint in this file probed by tools/check-api-sync.mjs against https://registry.libertynet.ai, https://coordination.libertynet.ai and https://compute.libertynet.ai; the demo node no longer answers and its group was moved to `testing`. That probe shows a route exists, not that a full run completes. Last end-to-end evidence is from 2026-08-14, when these services were still published as paths on the apex: https://registry.libertynet.ai (live probe) + https://libertynet.ai/demo-node (end-to-end loop) + https://libertynet.ai/coordination (gateway at libertynet-coordination f659fc1, redeployed 2026-08-14: a full Intent -> Proposal -> Commitment -> authorize -> Result -> Receipt run from an external client, twice consecutively; the read-path authorization control in both directions, plus its --expect-bypass positive control, which correctly FAILS against this deployment; and the contract-drift suite, where a 1.0.0-shaped Intent gets 400 schema_invalid naming the missing field while a deliberately corrupted signature still gets 401 signature_invalid) + https://libertynet.ai/compute (Compute App at libertynet-compute 61ed652, first deployed 2026-08-14; every endpoint in its group probed from outside the deployment host). See TEST-EVIDENCE.md.",
   "levels": {
     "implemented": "Live on a public endpoint today. Anyone can call it right now and get a real answer.",
     "testing": "Code exists and its own test suite passes, but it is NOT reachable on a public endpoint yet.",
@@ -146,7 +146,7 @@
     {
       "id": "coordination",
       "title": "Coordination — ask the network to do work",
-      "base_url": "https://libertynet.ai/coordination",
+      "base_url": "https://coordination.libertynet.ai",
       "auth": "ed25519 signed envelope on every call, reads included; no API key, nothing issued",
       "note": "The Intent → Proposal → Commitment → authorize → Result → Receipt loop, served by ln-coordination-gateway in front of a coordination core and a real three-node provider fleet. Authentication is a signed envelope carried in `x-ln-signed-request` (or, for the four operations whose body is itself the envelope, the body). There is no anonymous read: `session_id` is derived from content a third party can compute, so an unauthenticated read path would hand any stranger another party's Result and Receipt. The full schemas are in the OpenAPI document; this table is the index.",
       "endpoints": [
@@ -252,14 +252,21 @@
           "status": "implemented",
           "note": "Register an executable runtime package. Same digest-covering signature as object upload."
         }
+      ],
+      "internal_endpoints": [
+        {
+          "method": "GET",
+          "path": "/metrics",
+          "reason": "Deliberately NOT on the public surface, for the same reason as the Compute App's: the gateway's Prometheus exposition is for the collector on the internal network, and the edge is required to answer 404 for it (tools/check-api-sync.mjs fails whenever it does not)."
+        }
       ]
     },
     {
       "id": "compute",
       "title": "Compute App — the first application on the coordination API",
-      "base_url": "https://libertynet.ai/compute",
+      "base_url": "https://compute.libertynet.ai",
       "auth": "the caller's own ed25519 envelopes, forwarded unchanged; this service holds no key",
-      "note": "A working application, not a demo shim: it reaches the platform over `https://libertynet.ai/coordination` and no private path, so what works here is exactly what works for anyone else. It holds **no requester key** — every mutating call carries the browser's already-signed envelope verbatim, and reads carry the browser's signed read credentials in `x-lnc-read-credentials`. That is why a session belongs to the browser that opened it and this service cannot read it on your behalf. `GET /` is the six-page browser UI, which signs with WebCrypto and keeps the key in the tab's memory only — reloading the page is a new identity.",
+      "note": "A working application, not a demo shim: it reaches the platform over `https://coordination.libertynet.ai` and no private path, so what works here is exactly what works for anyone else. It holds **no requester key** — every mutating call carries the browser's already-signed envelope verbatim, and reads carry the browser's signed read credentials in `x-lnc-read-credentials`. That is why a session belongs to the browser that opened it and this service cannot read it on your behalf. `GET /` is the six-page browser UI, which signs with WebCrypto and keeps the key in the tab's memory only — reloading the page is a new identity.",
       "endpoints": [
         {
           "method": "GET",
@@ -289,7 +296,7 @@
           "method": "GET",
           "path": "/openapi.json",
           "status": "implemented",
-          "note": "This service's own contract — distinct from the platform's, which is at /coordination/openapi.json."
+          "note": "This service's own contract — distinct from the platform's, which is at https://coordination.libertynet.ai/openapi.json."
         },
         {
           "method": "GET",
@@ -374,7 +381,7 @@
         {
           "method": "GET",
           "path": "/metrics",
-          "reason": "Deliberately NOT on the public surface. lnc-server serves a Prometheus exposition on its own VPC-internal listener, and since 2026-08-17 the edge answers 404 for /metrics on every public host — an exposition names every route, every error code being produced and how often the limiter is firing, which is a free feedback channel for anyone probing the API. The LIO collector scrapes it over the VPC. Listed here so its absence is a decision on record rather than something a reader has to discover with curl."
+          "reason": "Deliberately NOT on the public surface. lnc-server serves a Prometheus exposition on its own VPC-internal listener, and the edge is required to answer 404 for /metrics on every public host (tools/check-api-sync.mjs fails whenever it does not) — an exposition names every route, every error code being produced and how often the limiter is firing, which is a free feedback channel for anyone probing the API. The LIO collector scrapes it over the VPC. Listed here so its absence is a decision on record rather than something a reader has to discover with curl."
         }
       ]
     },
@@ -493,30 +500,30 @@
       "title": "Canonical demo node",
       "base_url": "https://libertynet.ai/demo-node",
       "auth": "none",
-      "note": "A real, publicly reachable LibertyNet node run by the project so the quickstart's discover -> verify -> act loop is true for people outside it. It registers, signs and heartbeats through the same public endpoints any node uses, and deliberately holds nothing of value.",
+      "note": "**Offline.** Checked 2027-01-01: every path below answers 404 at this address and the node is no longer in the registry's `/nodes`. The code is in `demo-node/`. While it ran it was an ordinary node — it registered, signed and heartbeat through the same public endpoints any node uses — and it deliberately held nothing of value.",
       "endpoints": [
         {
           "method": "GET",
           "path": "/health",
-          "status": "implemented",
+          "status": "testing",
           "note": "Liveness, registration state, capabilities."
         },
         {
           "method": "GET",
           "path": "/identity",
-          "status": "implemented",
+          "status": "testing",
           "note": "DID, public key (base58 and hex), fingerprint."
         },
         {
           "method": "POST",
           "path": "/echo",
-          "status": "implemented",
+          "status": "testing",
           "note": "Signs a caller-supplied nonce, so the reply is proof of possession rather than a replayable recording."
         },
         {
           "method": "GET",
           "path": "/verify-instructions",
-          "status": "implemented",
+          "status": "testing",
           "note": "The three verification steps, as data."
         }
       ]

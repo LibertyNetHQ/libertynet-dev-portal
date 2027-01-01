@@ -10,7 +10,7 @@
  *
  * The Coordination API has its own authoritative OpenAPI document, and it does not live here: it
  * is compiled into `ln-coordination-gateway` and served by the running process at
- * `/coordination/openapi.json`. In that repository a test asserts the document and the Rust
+ * `/openapi.json` on `coordination.libertynet.ai`. In that repository a test asserts the document and the Rust
  * `Operation` enum describe the same operations, so it cannot quietly fall behind the code.
  *
  * Hand-copying those 16 paths and 42 schemas into `libertynet-v1.yaml` would create a second
@@ -49,7 +49,7 @@ const STATUS_FILE = path.join(ROOT, "api-spec/status.json");
 
 /** The public base URL of the deployed gateway. Also the `base_url` of the matrix group. */
 const COORDINATION_BASE =
-  process.env.LN_COORDINATION_URL ?? "https://libertynet.ai/coordination";
+  process.env.LN_COORDINATION_URL ?? "https://coordination.libertynet.ai";
 
 const PATHS_BEGIN = "  # >>> BEGIN generated coordination paths";
 const PATHS_END = "  # <<< END generated coordination paths";

@@ -133,11 +133,36 @@ async function checkSpecAgreement(status) {
 async function checkNoOverclaims(status, pages) {
   // Endpoints that are NOT implemented, keyed by a distinctive path fragment.
   const unbuilt = new Map();
+
+  // A one-segment path such as `/health` or `/identity` is not distinctive: the registry serves
+  // its own `/health`, and `/concepts/identity` is a page on this site. For those — and only
+  // those; every `/v1/…` path is still matched anywhere it appears — a mention counts when it is
+  // written with the unbuilt group's own base URL, or stands alone as a path and no other group
+  // implements the same one.
+  const escape = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const implementedPaths = new Set(
+    status.groups.flatMap((g) => g.endpoints.filter((e) => e.status === "implemented").map((e) => e.path)),
+  );
+  const bases = new Map(); // one-segment fragment → base URLs of the groups where it is unbuilt
+
+  const mentions = (text, fragment) => {
+    if (!bases.has(fragment)) return text.includes(fragment);
+    if (bases.get(fragment).some((base) => text.includes(base + fragment))) return true;
+    return (
+      !implementedPaths.has(fragment) &&
+      new RegExp(`(?<![\\w/.-])${escape(fragment)}(?![\\w/-])`).test(text)
+    );
+  };
+
   for (const group of status.groups) {
     for (const e of group.endpoints) {
       if (e.status === "implemented") continue;
       const fragment = e.path.replace(/^.*\/v1\//, "/v1/").split("{")[0].replace(/\/$/, "");
-      if (fragment.length > 6) unbuilt.set(fragment, e.status);
+      if (fragment.length <= 6) continue;
+      unbuilt.set(fragment, e.status);
+      if (/^\/[^/]+$/.test(fragment) && group.base_url) {
+        bases.set(fragment, [...(bases.get(fragment) ?? []), group.base_url]);
+      }
     }
   }
 
@@ -146,7 +171,7 @@ async function checkNoOverclaims(status, pages) {
     const rel = path.relative(ROOT, file);
 
     for (const [fragment, realStatus] of unbuilt) {
-      if (!text.includes(fragment)) continue;
+      if (!mentions(text, fragment)) continue;
 
       // The page mentions an unbuilt endpoint. It must also carry that endpoint's
       // real status somewhere, or a plain-language equivalent.
