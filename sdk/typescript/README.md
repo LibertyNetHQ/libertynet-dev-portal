@@ -37,6 +37,12 @@ or trading, and Credits are a test unit rather than money. See
 [capability status](https://docs.libertynet.ai/status) before writing code against
 anything.
 
+## `did:svrp:2` with a wallet
+
+`Identity.fromDid2(did, seed)` signs as an identity you already hold, and `resolveActiveKey` supplies
+the active key of a `did:svrp:2` wallet. The SDK does not read key logs. See
+[`examples/wallet-connect`](../../examples/wallet-connect#didsvrp2-identities).
+
 ## Documentation
 
 - [Quickstart](https://docs.libertynet.ai/quickstart) — first verified call in ~15 seconds

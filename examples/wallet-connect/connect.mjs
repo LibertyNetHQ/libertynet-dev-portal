@@ -9,6 +9,13 @@
  * Optional: `LN_GATEWAY_URL` — if a coordination gateway is reachable, this also presents the grant
  * to it in `X-LN-Grant` and reports the verdict.
  *
+ * Optional, SVRP-DID-002 (`did:svrp:2`) identities. Each pair is set together or not at all; see
+ * README.md.
+ *
+ *     LN_SUBJECT_DID, LN_SUBJECT_SEED_HEX   the identity the grant is issued to
+ *     LN_APP_DID, LN_APP_SEED_HEX           this application (a `did:svrp:2:s:`)
+ *     LN_WALLET_DID, LN_WALLET_PUBLIC_KEY   the wallet you trust, and its active key
+ *
  * # What this is
  *
  * A second, independent relying party for a protocol whose only other client is the application it
@@ -46,10 +53,11 @@
 import { createServer } from "node:http";
 import {
   AppIdentity,
+  Identity,
   RelyingParty,
   SubjectIdentity,
   verifyGrant,
-  verifyConnectIdBinding,
+  verifyConnectBoundKey,
   ConnectError,
 } from "../../sdk/typescript/src/index.ts";
 
@@ -89,12 +97,37 @@ const PLATFORM_DEFAULT_POLICY = {
   request_freshness_window_ms: 300000,
   proposal_validity_ms: 300000,
   require_signed_snapshots: true,
+  require_delivery_receipts: false,
   trusted_snapshot_issuers: [],
   snapshot_freshness_window_ms: 300000,
   require_recovery_capability: false,
   preferred_region: null,
   max_domain_share_bps: 10000,
 };
+
+/** Two settings that mean nothing apart. */
+const pair = (first, second) => {
+  const values = [process.env[first], process.env[second]];
+  if (!values[0] !== !values[1]) {
+    console.error(`set ${first} and ${second} together, or neither`);
+    process.exit(2);
+  }
+  return values[0] ? values : null;
+};
+const heldIdentity = (names) => {
+  const values = pair(...names);
+  if (!values) return null;
+  if (!/^[0-9a-f]{64}$/.test(values[1])) {
+    console.error(`${names[1]} must be 64 lowercase hex characters`);
+    process.exit(2);
+  }
+  return Identity.fromDid2(values[0], Buffer.from(values[1], "hex"));
+};
+const DID2_SUBJECT = await heldIdentity(["LN_SUBJECT_DID", "LN_SUBJECT_SEED_HEX"]);
+const DID2_APP = await heldIdentity(["LN_APP_DID", "LN_APP_SEED_HEX"]);
+// A did:svrp:2 wallet's key cannot be derived from its DID. Here it is pinned by whoever runs this.
+const PINNED_WALLET = pair("LN_WALLET_DID", "LN_WALLET_PUBLIC_KEY");
+const resolveActiveKey = (did) => (PINNED_WALLET?.[0] === did ? PINNED_WALLET[1] : null);
 
 const failures = [];
 const check = (ok, what) => {
@@ -111,8 +144,11 @@ const check = (ok, what) => {
 // this process generated a millisecond ago, and it verifies against that key on any machine.
 
 console.log("== 1. Identity and manifest");
-const app = await AppIdentity.generate();
-check(/^did:svrp:s:[0-9a-f]{8}$/.test(app.did), `this application minted its own DID (${app.did})`);
+const app = DID2_APP ?? (await AppIdentity.generate());
+check(
+  /^did:svrp:(s:[0-9a-f]{8}|2:s:[0-9a-f]{32})$/.test(app.did),
+  `this application has its own service DID (${app.did})`,
+);
 
 // The manifest has to be served over real HTTP, by the origin the redirect points at. That fetch is
 // the entire authority model: an identity alone proves nothing about where a grant may be sent, so
@@ -140,6 +176,7 @@ const rp = new RelyingParty({
   app,
   // The honest answer for a published script. See the header.
   confidential: false,
+  resolveActiveKey,
 });
 
 const redirectUri = `${origin.url}/`;
@@ -165,32 +202,44 @@ let config;
 try {
   config = await rp.discover();
 } catch (error) {
-  console.error(`\ncannot reach a wallet at ${WALLET}: ${error.message}`);
-  console.error("start one: in libertynet-agent-wallet-ui, `pnpm devnet` then `pnpm dev`");
+  if (error.failure === "id_binding_failed") {
+    console.error(`\nthe wallet at ${WALLET} is refused: ${error.message}`);
+    console.error("for a did:svrp:2 wallet set LN_WALLET_DID and LN_WALLET_PUBLIC_KEY");
+  } else {
+    console.error(`\ncannot reach a wallet at ${WALLET}: ${error.message}`);
+    console.error("start one: in libertynet-agent-wallet-ui, `pnpm devnet` then `pnpm dev`");
+  }
   origin.close();
   process.exit(2);
 }
 check(!!config.issuer_did, `the wallet identifies itself as ${config.issuer_did}`);
 check(
-  /^did:svrp:h:[0-9a-f]{8,10}$/.test(config.issuer_did),
-  "the issuer is a DID-001 human DID — not an unverifiable `o:` string",
+  /^did:svrp:(h:[0-9a-f]{8,10}|2:h:[0-9a-f]{32})$/.test(config.issuer_did),
+  "the issuer is a human DID — not an unverifiable `o:` string",
 );
-// Arithmetic, not trust. `HEX(SHA256(public_key)[0..4])` must equal the id the wallet claims, and
+if (PINNED_WALLET) {
+  check(config.issuer_did === PINNED_WALLET[0], "and it is the wallet you pinned");
+}
+// For a DID-001 issuer: arithmetic, not trust. `HEX(SHA256(public_key)[0..4])` must equal the id the wallet claims, and
 // that is checkable on this machine with the wallet unplugged. `discover()` already refuses a
 // wallet that fails it; done again here in the open, because this is the single most important
 // line in the protocol and an example that hides it inside a library teaches nothing.
 //
 // A valid signature is not a valid identity: skip this and anyone can present their own key, their
 // own good signature, and somebody else's DID — and every signature check downstream passes.
+//
+// A did:svrp:2 DID outlives its key, so nothing derives it: there the published key is compared
+// with the one you pinned.
 check(
-  verifyConnectIdBinding(config.issuer_did, config.issuer_public_key),
-  "the wallet's published key actually derives the DID it claims (checked here, offline)",
+  await verifyConnectBoundKey(config.issuer_did, config.issuer_public_key, resolveActiveKey),
+  "the wallet's published key is the key of the DID it claims (checked here, offline)",
 );
-// The negative control. Without it, a `verifyConnectIdBinding` that returned `true` for everything
-// would pass the line above and look identical in the output.
+// The negative control. Without it, a check that returned `true` for everything would pass the line
+// above and look identical in the output.
+const someoneElse = (await SubjectIdentity.generate()).publicKeyBase58;
 check(
-  !verifyConnectIdBinding(config.issuer_did, (await SubjectIdentity.generate()).publicKeyBase58),
-  "and a different key does not derive it — the check above can fail",
+  !(await verifyConnectBoundKey(config.issuer_did, someoneElse, resolveActiveKey)),
+  "and a different key is not — the check above can fail",
 );
 check(
   Array.isArray(config.scopes_refused) && config.scopes_refused.includes("payment:transfer"),
@@ -202,12 +251,20 @@ check(
 // ---------------------------------------------------------------------------------------------
 
 console.log("\n== 3. Ask for an authorization");
-const start = await rp.authorizationUrl({ scopes: SCOPES, redirectUri });
+const start = await rp.authorizationUrl({
+  scopes: SCOPES,
+  redirectUri,
+  ...(DID2_SUBJECT ? { subject: DID2_SUBJECT } : {}),
+});
 check(start.url.startsWith(config.authorization_endpoint), "the request targets the wallet's own endpoint");
-check(
-  /^did:svrp:a:[0-9a-f]{8}$/.test(start.subject.did),
-  `a fresh subject identity was minted for this session (${start.subject.did})`,
-);
+if (DID2_SUBJECT) {
+  check(start.subject.did === DID2_SUBJECT.did, `the grant is asked for your identity (${start.subject.did})`);
+} else {
+  check(
+    /^did:svrp:a:[0-9a-f]{8}$/.test(start.subject.did),
+    `a fresh subject identity was minted for this session (${start.subject.did})`,
+  );
+}
 
 console.log("\n== 4. The human approves, in their own wallet");
 // The consent screen renders server-side and mints a single-use token. Fetching it is exactly what a
@@ -255,7 +312,7 @@ check(true, `the grant verifies under this repository's own verifier (${held.gra
 check(held.grant.issuer_did === config.issuer_did, "it was signed by the wallet discovery named");
 check(held.grant.audience_did === app.did, "it was issued to this application and no other");
 check(
-  held.grant.subject_public_key === start.subject.publicKeyBase58,
+  held.grant.subject_public_key === start.subject.wirePublicKey,
   "it is bound to this session's subject key",
 );
 check(held.grant.limits?.value_movement === "none", "it states that it moves no value");
@@ -266,9 +323,13 @@ const thief = await SubjectIdentity.generate();
 const stolen = await verifyGrant(held.grant, {
   expectedIssuerDid: config.issuer_did,
   audienceDid: app.did,
-  presentedSubjectPublicKey: thief.publicKeyBase58,
+  // Written the way the real subject's key is, so that only the key differs.
+  presentedSubjectPublicKey: DID2_SUBJECT
+    ? Buffer.from(thief.publicKey).toString("hex")
+    : thief.publicKeyBase58,
   requiredScope: "authorize:compute",
   nowMs: Date.now(),
+  resolveActiveKey,
 });
 check(
   stolen.ok === false && stolen.failure === "subject_mismatch",
@@ -280,9 +341,10 @@ check(
 const wrongWallet = await verifyGrant(held.grant, {
   expectedIssuerDid: "did:svrp:h:00000000",
   audienceDid: app.did,
-  presentedSubjectPublicKey: start.subject.publicKeyBase58,
+  presentedSubjectPublicKey: start.subject.wirePublicKey,
   requiredScope: "authorize:compute",
   nowMs: Date.now(),
+  resolveActiveKey,
 });
 check(
   wrongWallet.ok === false && wrongWallet.failure === "wrong_issuer",
@@ -333,12 +395,12 @@ check(sdkRefused, "this SDK refuses to build a silent-renewal request for a publ
 
 // Now the same request, built the way a client that ignored its own rule would build it, so the
 // wallet's answer is observed rather than assumed.
-const sneaky = new RelyingParty({ walletOrigin: WALLET, app, confidential: true });
+const sneaky = new RelyingParty({ walletOrigin: WALLET, app, confidential: true, resolveActiveKey });
 const silent = await sneaky.authorizationUrl({
   scopes: SCOPES,
   redirectUri,
   prompt: "none",
-  subject: await SubjectIdentity.generate(),
+  subject: DID2_SUBJECT ?? (await SubjectIdentity.generate()),
 });
 const silentAnswer = await fetch(silent.url, { redirect: "manual" });
 const silentHtml = await silentAnswer.text();
@@ -367,9 +429,9 @@ check(
 const greedy = await app.signed({
   protocol: "ln-connect/1",
   app_did: app.did,
-  app_public_key: app.publicKeyBase58,
+  app_public_key: app.wirePublicKey,
   subject_did: start.subject.did,
-  subject_public_key: start.subject.publicKeyBase58,
+  subject_public_key: start.subject.wirePublicKey,
   scopes: [...SCOPES, "payment:transfer"],
   redirect_uri: redirectUri,
   state: crypto.randomUUID(),
@@ -428,12 +490,10 @@ if (GATEWAY) {
       policy: PLATFORM_DEFAULT_POLICY,
       created_at_ms: Date.now(),
     };
-    const envelope = await start.subject.signed({
+    const envelope = await start.subject.signGatewayRequest({
       operation: "authorize_proposal",
       request_id: crypto.randomUUID(),
       idempotency_key: crypto.randomUUID(),
-      actor_did: start.subject.did,
-      actor_public_key: start.subject.publicKeyBase58,
       nonce: crypto.randomUUID(),
       timestamp_ms: Date.now(),
       payload: {
@@ -444,11 +504,11 @@ if (GATEWAY) {
       },
     });
 
-    const post = (extra) =>
+    const post = (extra, body = envelope) =>
       fetch(`${GATEWAY}/v1/sessions/${sessionId}/authorize`, {
         method: "POST",
         headers: { "content-type": "application/json", ...extra },
-        body: JSON.stringify(envelope),
+        body: JSON.stringify(body),
       }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => ({})) }));
 
     // The negative control FIRST, so the positive one below cannot be mistaken for a gate that is
@@ -468,7 +528,7 @@ if (GATEWAY) {
     const with_ = await post(headers);
     console.log(`  with the grant:  ${with_.status} ${with_.body.code ?? ""} — ${with_.body.message ?? ""}`);
     check(
-      with_.body.code !== "not_authorized",
+      !["not_authorized", "schema_invalid"].includes(with_.body.code),
       "the same request is admitted once the wallet's grant is attached — a grant issued to a " +
         "second application, verified by a platform neither it nor the wallet shares code with",
     );
@@ -476,6 +536,34 @@ if (GATEWAY) {
     // gateway with no live core, an internal error. Stated rather than hidden, because "it did not
     // return not_authorized" is the claim being made and nothing more.
     console.log(`  (the request then fails downstream, which is expected: this session does not exist)`);
+
+    if (DID2_SUBJECT) {
+      // The write above stops at "no such session" before the platform looks at a did:svrp:2 proof,
+      // so it says nothing about the proof. A signed read does, and changes nothing.
+      const signedRead = await start.subject.signGatewayRequest({
+        operation: "get_capabilities",
+        request_id: crypto.randomUUID(),
+        idempotency_key: crypto.randomUUID(),
+        nonce: crypto.randomUUID(),
+        timestamp_ms: Date.now(),
+        payload: {},
+      });
+      const read = (envelope) =>
+        fetch(`${GATEWAY}/v1/capabilities`, {
+          headers: {
+            "x-ln-signed-request": Buffer.from(JSON.stringify(envelope)).toString("base64url"),
+          },
+        }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => ({})) }));
+      const forged = await read({
+        ...signedRead,
+        proof: { alg: "Ed25519", signature: "00".repeat(64) },
+      });
+      console.log(`  bad proof: ${forged.status} ${forged.body.code ?? ""}`);
+      check(forged.body.code === "signature_invalid", "the platform refuses a bad did:svrp:2 proof");
+      const real = await read(signedRead);
+      console.log(`  real proof: ${real.status} ${real.body.code ?? ""}`);
+      check(real.status === 200, "and accepts this identity's own");
+    }
   }
 }
 

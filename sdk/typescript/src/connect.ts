@@ -35,6 +35,13 @@
  * the same document. Where it disagreed, the specification was the arbiter and it was the
  * implementation that changed — the protocol has not been modified to admit this client.
  *
+ * # SVRP-DID-002 identities
+ *
+ * `did:svrp:2:<type>:<32 hex>` keeps its name when its key changes, so no key derives it. This
+ * module does not read or verify key logs. It signs as such an identity you already hold
+ * ({@link Identity.fromDid2}), and it accepts a wallet that has one only when you supply
+ * {@link ActiveKeyResolver}. Without it such a wallet is refused. SVRP-DID-001 behaves as before.
+ *
  * # Public client by default
  *
  * `confidential` defaults to `false`, which is the honest setting for anything whose code a person
@@ -202,6 +209,44 @@ export type DidType = (typeof DID_TYPES)[number];
 
 const DID_RE = /^did:svrp:([hadrns]):([0-9a-f]{8}|[0-9a-f]{10})$/;
 
+const DID2_RE = /^did:svrp:2:[hadrns]:[0-9a-f]{32}$/;
+
+/**
+ * The current active public key (lowercase hex or base58) of an SVRP-DID-002 identity.
+ *
+ * Whatever this returns is believed, so return only a key you pinned out of band or read from a key
+ * log you verified. Return `null` when you do not know.
+ */
+export type ActiveKeyResolver = (did: string) => string | null | Promise<string | null>;
+
+/** The 32 bytes of a public key. An SVRP-DID-002 key may be written as hex or base58. */
+function keyBytes(did: string, publicKey: string): Uint8Array {
+  const key =
+    DID2_RE.test(did) && /^[0-9a-f]{64}$/.test(publicKey)
+      ? ed.etc.hexToBytes(publicKey)
+      : base58.decode(publicKey);
+  if (key.length !== 32) throw new ConnectError("malformed", "an Ed25519 public key is 32 bytes");
+  return key;
+}
+
+/**
+ * Is this the key of this DID? SVRP-DID-001 is arithmetic ({@link verifyIdBinding});
+ * SVRP-DID-002 is what `resolveActiveKey` says, and "no answer" is no.
+ */
+export async function verifyBoundKey(
+  did: string,
+  publicKey: string,
+  resolveActiveKey?: ActiveKeyResolver,
+): Promise<boolean> {
+  if (!DID2_RE.test(did)) return verifyIdBinding(did, publicKey);
+  try {
+    const active = await resolveActiveKey?.(did);
+    return !!active && toHex(keyBytes(did, active)) === toHex(keyBytes(did, publicKey));
+  } catch {
+    return false;
+  }
+}
+
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -248,13 +293,16 @@ async function verifySignedDocument(
   publicKeyBase58: string,
   document: Record<string, unknown>,
   signatureHex: string,
+  resolveActiveKey?: ActiveKeyResolver,
 ): Promise<{ ok: true } | { ok: false; failure: "id_binding_failed" | "signature_invalid" }> {
-  if (!verifyIdBinding(did, publicKeyBase58)) return { ok: false, failure: "id_binding_failed" };
+  if (!(await verifyBoundKey(did, publicKeyBase58, resolveActiveKey))) {
+    return { ok: false, failure: "id_binding_failed" };
+  }
   try {
     const ok = await ed.verifyAsync(
       signatureHex,
       signingBytes(document),
-      base58.decode(publicKeyBase58),
+      keyBytes(did, publicKeyBase58),
     );
     return ok ? { ok: true } : { ok: false, failure: "signature_invalid" };
   } catch {
@@ -263,7 +311,7 @@ async function verifySignedDocument(
 }
 
 /**
- * A keypair with a DID derived from it.
+ * A keypair and the DID it signs as.
  *
  * Used for both identities an application holds: its own long-lived `did:svrp:s:` service identity,
  * and the short-lived subject identity a grant is bound to.
@@ -275,18 +323,34 @@ export class Identity {
   /** Kept private and never serialized. There is deliberately no accessor. */
   readonly #seed: Uint8Array;
 
-  private constructor(type: DidType, seed: Uint8Array, publicKey: Uint8Array) {
+  private constructor(did: string, seed: Uint8Array, publicKey: Uint8Array) {
     this.#seed = seed;
     this.publicKey = publicKey;
     this.publicKeyBase58 = base58.encode(publicKey);
-    this.did = deriveDid(type, publicKey);
+    this.did = did;
+  }
+
+  /** This key as documents signed by this identity name it: base58 for DID-001, hex for DID 2. */
+  get wirePublicKey(): string {
+    return DID2_RE.test(this.did) ? toHex(this.publicKey) : this.publicKeyBase58;
   }
 
   static async fromSeed(type: DidType, seed: Uint8Array): Promise<Identity> {
-    if (seed.length !== 32) {
-      throw new ConnectError("malformed", `an Ed25519 seed is 32 bytes, got ${seed.length}`);
+    const publicKey = await publicKeyOf(seed);
+    return new Identity(deriveDid(type, publicKey), seed, publicKey);
+  }
+
+  /**
+   * An SVRP-DID-002 identity that already exists at the registry.
+   *
+   * `seed` must be that of its current active key. This cannot check that it is: the wallet and the
+   * platform check it against the key log, and refuse.
+   */
+  static async fromDid2(did: string, seed: Uint8Array): Promise<Identity> {
+    if (!DID2_RE.test(did)) {
+      throw new ConnectError("malformed", `not a did:svrp:2 DID: ${did}`);
     }
-    return new Identity(type, seed, await ed.getPublicKeyAsync(seed));
+    return new Identity(did, seed, await publicKeyOf(seed));
   }
 
   static async generate(type: DidType): Promise<Identity> {
@@ -303,11 +367,52 @@ export class Identity {
     return { ...document, signature: await this.sign(document) };
   }
 
+  /**
+   * A coordination gateway request envelope, signed by this identity.
+   *
+   * `actor_did` and `actor_public_key` are filled in here, before signing. An SVRP-DID-001
+   * identity signs the canonical envelope into `signature`. An SVRP-DID-002 identity puts a proof
+   * in `proof` instead, over the same canonical bytes behind a prefix naming what they are.
+   */
+  async signGatewayRequest(request: GatewayRequest): Promise<SignedGatewayRequest> {
+    const body = { ...request, actor_did: this.did, actor_public_key: this.wirePublicKey };
+    if (!DID2_RE.test(this.did)) return this.signed(body);
+    const payload = encoder.encode(
+      `SVRP-DID-002:SIG:MESSAGE:Ed25519:libertynet-coordination:v2:request:${canonicalize(body)}`,
+    );
+    const signature = toHex(await ed.signAsync(payload, this.#seed));
+    return { ...body, signature: "", proof: { alg: "Ed25519", signature } };
+  }
+
   /** Redacted, so a log line that formats this object cannot leak the seed. */
   toJSON(): Record<string, string> {
     return { did: this.did, public_key: this.publicKeyBase58, seed: "<redacted>" };
   }
 }
+
+async function publicKeyOf(seed: Uint8Array): Promise<Uint8Array> {
+  if (seed.length !== 32) {
+    throw new ConnectError("malformed", `an Ed25519 seed is 32 bytes, got ${seed.length}`);
+  }
+  return ed.getPublicKeyAsync(seed);
+}
+
+/** What a caller states about a gateway request; the identity adds who is asking. */
+export type GatewayRequest = {
+  readonly operation: string;
+  readonly request_id: string;
+  readonly idempotency_key: string;
+  readonly nonce: string;
+  readonly timestamp_ms: number;
+  readonly payload: unknown;
+};
+
+export type SignedGatewayRequest = GatewayRequest & {
+  readonly actor_did: string;
+  readonly actor_public_key: string;
+  readonly signature: string;
+  readonly proof?: { readonly alg: "Ed25519"; readonly signature: string };
+};
 
 /** An application's own service identity. `did:svrp:s:` — DID-001's Service type. */
 export const AppIdentity = {
@@ -423,6 +528,8 @@ export interface VerifyGrantOptions {
   readonly nowMs: number;
   /** Only when the caller chose to look it up (spec §6.3). */
   readonly revoked?: boolean;
+  /** Required to accept a `did:svrp:2` issuer. Never consulted for SVRP-DID-001. */
+  readonly resolveActiveKey?: ActiveKeyResolver;
 }
 
 export type GrantVerification =
@@ -468,10 +575,11 @@ export async function verifyGrant(
     grant.issuer_public_key,
     grant as unknown as Record<string, unknown>,
     grant.signature,
+    options.resolveActiveKey,
   );
   if (!verified.ok) {
     return verified.failure === "id_binding_failed"
-      ? no("id_binding_failed", "issuer_public_key does not derive issuer_did")
+      ? no("id_binding_failed", "issuer_public_key is not shown to be the key of issuer_did")
       : no("signature_invalid", "the issuer's Ed25519 signature does not verify");
   }
   if (grant.issuer_did !== options.expectedIssuerDid) {
@@ -544,6 +652,8 @@ export interface RelyingPartyOptions {
    * mint a request indistinguishable from a real one.
    */
   readonly confidential?: boolean;
+  /** Required if the wallet's identity is `did:svrp:2`. */
+  readonly resolveActiveKey?: ActiveKeyResolver;
   readonly fetchImpl?: typeof fetch;
 }
 
@@ -562,6 +672,7 @@ export class RelyingParty {
   readonly app: Identity;
   readonly confidential: boolean;
   readonly #fetch: typeof fetch;
+  readonly #resolveActiveKey: ActiveKeyResolver | undefined;
   #configuration: WalletConfiguration | null = null;
 
   constructor(options: RelyingPartyOptions) {
@@ -569,6 +680,7 @@ export class RelyingParty {
     this.app = options.app;
     this.confidential = options.confidential ?? false;
     this.#fetch = options.fetchImpl ?? fetch;
+    this.#resolveActiveKey = options.resolveActiveKey;
   }
 
   /**
@@ -596,10 +708,18 @@ export class RelyingParty {
       throw new ConnectError("unreachable", `the wallet answered ${response.status}`);
     }
     const config = (await response.json()) as WalletConfiguration;
-    if (!verifyIdBinding(config.issuer_did, config.issuer_public_key)) {
+    const bound = await verifyBoundKey(
+      config.issuer_did,
+      config.issuer_public_key,
+      this.#resolveActiveKey,
+    );
+    if (!bound) {
       throw new ConnectError(
         "id_binding_failed",
-        `the wallet's published key does not derive its DID (${config.issuer_did})`,
+        DID2_RE.test(config.issuer_did)
+          ? `nothing shows that the wallet's published key is the active key of ${config.issuer_did}; ` +
+              "pass `resolveActiveKey`"
+          : `the wallet's published key does not derive its DID (${config.issuer_did})`,
       );
     }
     this.#configuration = config;
@@ -625,7 +745,7 @@ export class RelyingParty {
     const body = {
       protocol: PROTOCOL_VERSION,
       app_did: this.app.did,
-      app_public_key: this.app.publicKeyBase58,
+      app_public_key: this.app.wirePublicKey,
       name: options.name,
       ...(options.logoUri ? { logo_uri: options.logoUri } : {}),
       redirect_uris: [...options.redirectUris],
@@ -666,9 +786,9 @@ export class RelyingParty {
     const request = await this.app.signed({
       protocol: PROTOCOL_VERSION,
       app_did: this.app.did,
-      app_public_key: this.app.publicKeyBase58,
+      app_public_key: this.app.wirePublicKey,
       subject_did: subject.did,
-      subject_public_key: subject.publicKeyBase58,
+      subject_public_key: subject.wirePublicKey,
       scopes: [...options.scopes],
       redirect_uri: options.redirectUri,
       state,
@@ -714,9 +834,10 @@ export class RelyingParty {
     const verification = await verifyGrant(grant, {
       expectedIssuerDid: config.issuer_did,
       audienceDid: this.app.did,
-      presentedSubjectPublicKey: options.subject.publicKeyBase58,
+      presentedSubjectPublicKey: options.subject.wirePublicKey,
       requiredScope: options.requiredScope ?? grant.scopes[0] ?? "identity:read",
       nowMs: Date.now(),
+      ...(this.#resolveActiveKey ? { resolveActiveKey: this.#resolveActiveKey } : {}),
     });
     if (!verification.ok) {
       throw new ConnectError(verification.failure, verification.reason);
@@ -740,7 +861,7 @@ export class RelyingParty {
       resource,
       grant_id: options.held.grant.grant_id,
       subject_did: options.subject.did,
-      subject_public_key: options.subject.publicKeyBase58,
+      subject_public_key: options.subject.wirePublicKey,
       nonce: crypto.randomUUID(),
       timestamp_ms: Date.now(),
     });
