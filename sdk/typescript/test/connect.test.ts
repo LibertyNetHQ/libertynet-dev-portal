@@ -12,6 +12,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import * as ed from "@noble/ed25519";
 
 import {
   AppIdentity,
@@ -336,4 +337,128 @@ test("a callback whose state does not match this authorization is refused", asyn
     () => rp.acceptCallback("#grant=abc&state=someone-elses", { state: "mine", subject }),
     (error: unknown) => error instanceof ConnectError && error.failure === "state_mismatch",
   );
+});
+
+// ---------------------------------------------------------------------------------------------
+// SVRP-DID-002
+// ---------------------------------------------------------------------------------------------
+
+const hexOf = (id: Identity) => Buffer.from(id.publicKey).toString("hex");
+const did2 = (type: string, seed = crypto.getRandomValues(new Uint8Array(32))) =>
+  Identity.fromDid2(`did:svrp:2:${type}:${Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("hex")}`, seed);
+const refusal = (failure: string) => (error: unknown) =>
+  error instanceof ConnectError && error.failure === failure;
+
+test("a did:svrp:2 identity names its key in hex; DID-001 still names it in base58", async () => {
+  const two = await did2("a");
+  const one = await SubjectIdentity.generate();
+  assert.equal(two.wirePublicKey, hexOf(two));
+  assert.equal(one.wirePublicKey, one.publicKeyBase58);
+  await assert.rejects(() => Identity.fromDid2(one.did, new Uint8Array(32)), refusal("malformed"));
+  await assert.rejects(() => Identity.fromDid2(two.did, new Uint8Array(31)), refusal("malformed"));
+});
+
+test("a grant from a did:svrp:2 wallet is accepted only for the key the resolver names", async () => {
+  const issuer = await did2("h");
+  const subject = await did2("a");
+  const other = await did2("h");
+  // A wallet writes its own key in base58 and a DID 2 subject's in hex.
+  const grant = await issue(issuer, "did:svrp:s:0a1b2c3d", subject, { subject_public_key: hexOf(subject) });
+  const base = {
+    ...options("did:svrp:s:0a1b2c3d", subject, issuer),
+    presentedSubjectPublicKey: hexOf(subject),
+  };
+  const failure = async (resolveActiveKey?: () => string | null) => {
+    const result = await verifyGrant(grant, { ...base, ...(resolveActiveKey ? { resolveActiveKey } : {}) });
+    return result.ok ? "ok" : result.failure;
+  };
+
+  assert.equal(await failure(() => hexOf(issuer)), "ok");
+  assert.equal(await failure(() => issuer.publicKeyBase58), "ok");
+  assert.equal(await failure(), "id_binding_failed", "no resolver");
+  assert.equal(await failure(() => null), "id_binding_failed");
+  assert.equal(await failure(() => hexOf(other)), "id_binding_failed", "a retired or foreign key");
+  assert.equal(
+    await failure(() => {
+      throw new Error("registry down");
+    }),
+    "id_binding_failed",
+  );
+});
+
+test("discovery needs a resolver for a did:svrp:2 wallet, and DID-001 never consults one", async () => {
+  const two = await did2("h");
+  const one = await wallet();
+  const discover = async (issuer: Identity, resolveActiveKey?: (did: string) => string | null) =>
+    new RelyingParty({
+      walletOrigin: WALLET_NOWHERE,
+      app: await AppIdentity.generate(),
+      ...(resolveActiveKey ? { resolveActiveKey } : {}),
+      fetchImpl: async () =>
+        Response.json({ issuer_did: issuer.did, issuer_public_key: issuer.publicKeyBase58 }),
+    }).discover();
+
+  await assert.rejects(() => discover(two), refusal("id_binding_failed"));
+  await discover(two, () => hexOf(two));
+  await discover(one, () => {
+    throw new Error("must not be asked");
+  });
+});
+
+test("a did:svrp:2 request and resource envelope carry the hex key", async () => {
+  const issuer = await wallet();
+  const app = await did2("s");
+  const subject = await did2("a");
+  let sent: Record<string, string> = {};
+  const rp = new RelyingParty({
+    walletOrigin: WALLET_NOWHERE,
+    app,
+    fetchImpl: async (input, init) => {
+      sent = (init?.headers ?? {}) as Record<string, string>;
+      return Response.json({
+        issuer_did: issuer.did,
+        issuer_public_key: issuer.publicKeyBase58,
+        authorization_endpoint: `${WALLET_NOWHERE}/connect`,
+      });
+    },
+  });
+  const decode = (text: string) => JSON.parse(Buffer.from(text, "base64url").toString("utf8"));
+  const start = await rp.authorizationUrl({ scopes: ["identity:read"], redirectUri: "https://x.test/", subject });
+  const request = decode(start.encodedRequest);
+  assert.equal(request.app_public_key, hexOf(app));
+  assert.equal(request.subject_public_key, hexOf(subject));
+
+  const grant = await issue(issuer, app.did, subject, { subject_public_key: hexOf(subject) });
+  await rp.read("/connect/resource/identity", { held: { grant, encoded: "g" }, subject });
+  assert.equal(decode(sent["x-ln-envelope"]!).subject_public_key, hexOf(subject));
+});
+
+test("a gateway request is signed the way each identity version is verified", async () => {
+  const request = {
+    operation: "authorize_proposal",
+    request_id: "r",
+    idempotency_key: "i",
+    nonce: "n",
+    timestamp_ms: NOW,
+    payload: { b: 1, a: "x" },
+  };
+  const canonical = (id: Identity) =>
+    `{"actor_did":"${id.did}","actor_public_key":"${id.wirePublicKey}","idempotency_key":"i",` +
+    `"nonce":"n","operation":"authorize_proposal","payload":{"a":"x","b":1},"request_id":"r",` +
+    `"timestamp_ms":${NOW}}`;
+  const verify = (signature: string, text: string, id: Identity) =>
+    ed.verifyAsync(signature, new TextEncoder().encode(text), id.publicKey);
+
+  const two = await did2("a");
+  const v2 = await two.signGatewayRequest(request);
+  assert.equal(v2.actor_public_key, hexOf(two));
+  assert.equal(v2.signature, "");
+  assert.equal(v2.proof?.alg, "Ed25519");
+  const prefix = "SVRP-DID-002:SIG:MESSAGE:Ed25519:libertynet-coordination:v2:request:";
+  assert.ok(await verify(v2.proof!.signature, prefix + canonical(two), two));
+
+  const one = await SubjectIdentity.generate();
+  const v1 = await one.signGatewayRequest(request);
+  assert.equal(v1.proof, undefined);
+  assert.ok(await verify(v1.signature, canonical(one), one));
 });
