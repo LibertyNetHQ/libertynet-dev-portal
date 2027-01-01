@@ -319,13 +319,19 @@ const FEATURE_CLAIMS = [
     id: "demo-node",
     match: /A real node with a signed registration/i,
     pages: ["showcase"],
-    how: "live registry lookup",
+    how: "live registry lookup, compared with the matrix",
     async verify() {
       if (OFFLINE) return [null, "network disabled"];
+      // Both directions. The node went offline and the docs kept calling it live; if it comes
+      // back, docs still calling it offline are just as wrong.
+      const claimedLive = status.groups
+        .find((g) => g.id === "demo")
+        .endpoints.some((e) => e.status === "implemented");
       const res = await fetch(`${REGISTRY}/nodes`, { signal: AbortSignal.timeout(20_000) });
       const { nodes } = await res.json();
       const demo = nodes.find((n) => n.did === "did:svrp:n:dbe63a0c");
-      return [Boolean(demo), demo ? `registered, signature_present=${demo.signature_present}` : "not in /nodes"];
+      const seen = demo ? `registered, signature_present=${demo.signature_present}` : "not in /nodes";
+      return [Boolean(demo) === claimedLive, `${seen}; matrix says ${claimedLive ? "live" : "not live"}`];
     },
   },
   {

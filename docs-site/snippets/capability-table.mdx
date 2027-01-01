@@ -2,7 +2,7 @@
 
 import { Status } from '/snippets/status.mdx';
 
-{/* Verified against the live network on 2026-08-14. */}
+{/* Verified against the live network on 2027-01-01. */}
 
 ### Node discovery
 
@@ -63,7 +63,7 @@ The Intent → Proposal → Commitment → authorize → Result → Receipt loop
 
 ### Compute App — the first application on the coordination API
 
-A working application, not a demo shim: it reaches the platform over `https://libertynet.ai/coordination` and no private path, so what works here is exactly what works for anyone else. It holds **no requester key** — every mutating call carries the browser's already-signed envelope verbatim, and reads carry the browser's signed read credentials in `x-lnc-read-credentials`. That is why a session belongs to the browser that opened it and this service cannot read it on your behalf. `GET /` is the six-page browser UI, which signs with WebCrypto and keeps the key in the tab's memory only — reloading the page is a new identity.
+A working application, not a demo shim: it reaches the platform over `https://coordination.libertynet.ai` and no private path, so what works here is exactly what works for anyone else. It holds **no requester key** — every mutating call carries the browser's already-signed envelope verbatim, and reads carry the browser's signed read credentials in `x-lnc-read-credentials`. That is why a session belongs to the browser that opened it and this service cannot read it on your behalf. `GET /` is the six-page browser UI, which signs with WebCrypto and keeps the key in the tab's memory only — reloading the page is a new identity.
 
 | Endpoint | Status | Notes |
 |---|---|---|
@@ -71,7 +71,7 @@ A working application, not a demo shim: it reaches the platform over `https://li
 | `GET /healthz` | <Status level="implemented" /> | Liveness. |
 | `GET /readyz` | <Status level="implemented" /> | Readiness, plus the platform gateway URL and contract version this build talks. |
 | `GET /version` | <Status level="implemented" /> | Service name, build version and the configured gateway. |
-| `GET /openapi.json` | <Status level="implemented" /> | This service's own contract — distinct from the platform's, which is at /coordination/openapi.json. |
+| `GET /openapi.json` | <Status level="implemented" /> | This service's own contract — distinct from the platform's, which is at https://coordination.libertynet.ai/openapi.json. |
 | `GET /v1/task-package` | <Status level="implemented" /> | The WebAssembly task guest the browser registers before it can submit. A browser has no filesystem, so it fetches the bytes here and registers them with the platform itself. |
 | `POST /v1/derive-core-intent` | <Status level="implemented" /> | Turns a plain compute request into the exact platform Intent to sign, including the derived `intent_id`. Unsigned: it computes, it does not act. |
 | `POST /v1/intents` | <Status level="implemented" /> | Forwards the caller's signed `submit_intent` envelope to the platform unchanged. |
@@ -121,14 +121,14 @@ A working application, not a demo shim: it reaches the platform over `https://li
 
 ### Canonical demo node
 
-A real, publicly reachable LibertyNet node run by the project so the quickstart's discover -> verify -> act loop is true for people outside it. It registers, signs and heartbeats through the same public endpoints any node uses, and deliberately holds nothing of value.
+**Offline.** Checked 2027-01-01: every path below answers 404 at this address and the node is no longer in the registry's `/nodes`. The code is in `demo-node/`. While it ran it was an ordinary node — it registered, signed and heartbeat through the same public endpoints any node uses — and it deliberately held nothing of value.
 
 | Endpoint | Status | Notes |
 |---|---|---|
-| `GET /health` | <Status level="implemented" /> | Liveness, registration state, capabilities. |
-| `GET /identity` | <Status level="implemented" /> | DID, public key (base58 and hex), fingerprint. |
-| `POST /echo` | <Status level="implemented" /> | Signs a caller-supplied nonce, so the reply is proof of possession rather than a replayable recording. |
-| `GET /verify-instructions` | <Status level="implemented" /> | The three verification steps, as data. |
+| `GET /health` | <Status level="testing" /> | Liveness, registration state, capabilities. |
+| `GET /identity` | <Status level="testing" /> | DID, public key (base58 and hex), fingerprint. |
+| `POST /echo` | <Status level="testing" /> | Signs a caller-supplied nonce, so the reply is proof of possession rather than a replayable recording. |
+| `GET /verify-instructions` | <Status level="testing" /> | The three verification steps, as data. |
 
 ### Community
 

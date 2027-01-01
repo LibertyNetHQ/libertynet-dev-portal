@@ -16,13 +16,13 @@ info:
     | Surface | Base URL | What it does |
     |---|---|---|
     | Registry | `https://registry.libertynet.ai` | Discovery, operator identity, node binding. |
-    | Coordination | `https://libertynet.ai/coordination` | Intent → Proposal → Commitment → authorize → Result → Receipt, executed on a real provider fleet. |
+    | Coordination | `https://coordination.libertynet.ai` | Intent → Proposal → Commitment → authorize → Result → Receipt, executed on a real provider fleet. |
 
     Coordination is **implemented and callable today**, not planned: `POST /v1/intents` opens a
     session, `POST /v1/sessions/{session_id}/authorize` runs the work on a real node, and
     `GET /v1/sessions/{session_id}/receipt` returns a Receipt naming the provider that did it.
     Earlier revisions of this document described that loop as unbuilt. It is built, and there is
-    an application using it: `https://libertynet.ai/compute` is the Compute App, which reaches
+    an application using it: `https://compute.libertynet.ai` is the Compute App, which reaches
     the platform over exactly these public endpoints and no private ones.
 
     Two things the Receipt does **not** mean. The `settlement.amount` it carries is an
@@ -69,7 +69,7 @@ info:
 servers:
   - url: https://registry.libertynet.ai
     description: Production registry (live)
-  - url: https://libertynet.ai/coordination
+  - url: https://coordination.libertynet.ai
     description: |
       Public coordination gateway (live). Discovery, identity and binding are on the registry;
       the coordination operations are here. Every path under this server carries its own
@@ -103,7 +103,7 @@ paths:
         you are talking to the network.
       tags: [Discovery]
       security: []
-      x-ln-status: implemented
+      x-ln-status: testing
       responses:
         '200':
           description: Registry is up.
@@ -771,7 +771,7 @@ paths:
               schema:
                 "$ref": "#/components/schemas/CoordinationHealth"
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /version:
     get:
@@ -788,7 +788,7 @@ paths:
               schema:
                 "$ref": "#/components/schemas/CoordinationVersion"
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /openapi.json:
     get:
@@ -801,7 +801,7 @@ paths:
         "200":
           description: "The OpenAPI document"
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/intents:
     post:
@@ -835,7 +835,7 @@ paths:
       security:
         - signedEnvelopeBody: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/proposal:
     get:
@@ -865,7 +865,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/commitment:
     post:
@@ -932,7 +932,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/authorize:
     post:
@@ -968,7 +968,7 @@ paths:
       security:
         - signedEnvelopeBody: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/cancel:
     post:
@@ -1003,7 +1003,7 @@ paths:
       security:
         - signedEnvelopeBody: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}:
     get:
@@ -1033,7 +1033,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/result:
     get:
@@ -1063,7 +1063,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/receipt:
     get:
@@ -1093,7 +1093,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/objects:
     post:
@@ -1128,7 +1128,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/objects/{object_id}:
     get:
@@ -1163,7 +1163,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/runtimes:
     post:
@@ -1198,7 +1198,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/capabilities:
     get:
@@ -1226,7 +1226,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   /v1/sessions/{session_id}/events:
     get:
@@ -1256,7 +1256,7 @@ paths:
       security:
         - signedEnvelopeHeader: []
     servers:
-      - url: "https://libertynet.ai/coordination"
+      - url: "https://coordination.libertynet.ai"
         description: "Public coordination gateway"
   # <<< END generated coordination paths
 

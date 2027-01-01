@@ -87,7 +87,7 @@ const API_HOSTS = [
   // the day the read path stopped requiring credentials — the reverse of what it is for.
   // The base URL itself is deliberately NOT skipped: it serves the contract, and a developer
   // who pastes it should land somewhere, so it stays a link this check can hold to account.
-  /^https:\/\/libertynet\.ai\/coordination\/v1\//,
+  /^https:\/\/coordination\.libertynet\.ai\/v1\//,
 ];
 
 /**
